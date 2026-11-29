@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "react-hot-toast";
-import { ArrowLeft, CheckCircle2, Loader2, NotebookPen } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Loader2, NotebookPen } from "lucide-react";
 import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -44,6 +44,7 @@ export function PresidentSessionScriptView() {
   const [loading, setLoading] = useState(true);
   const [savingItemId, setSavingItemId] = useState<string | null>(null);
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+  const [collapsedItems, setCollapsedItems] = useState<Set<string>>(new Set());
 
   const groupedItems = useMemo(() => {
     return (data?.items || []).reduce<Array<{ sectionTitle: string; items: ScriptItem[] }>>((groups, item) => {
@@ -75,6 +76,7 @@ export function PresidentSessionScriptView() {
       }
 
       setData(result);
+      setCollapsedItems(new Set());
       setNoteDrafts(
         Object.fromEntries(
           (result.items as ScriptItem[]).map((item) => [item.id, item.presidentNotes || ""])
@@ -90,6 +92,26 @@ export function PresidentSessionScriptView() {
   useEffect(() => {
     void fetchScript();
   }, [fetchScript]);
+
+  const toggleItem = (itemId: string) => {
+    setCollapsedItems((current) => {
+      const next = new Set(current);
+      if (next.has(itemId)) {
+        next.delete(itemId);
+      } else {
+        next.add(itemId);
+      }
+      return next;
+    });
+  };
+
+  const collapseAllItems = () => {
+    setCollapsedItems(new Set(data?.items.map((item) => item.id) || []));
+  };
+
+  const expandAllItems = () => {
+    setCollapsedItems(new Set());
+  };
 
   const updateItemInState = (updatedItem: ScriptItem) => {
     setData((current) => {
@@ -220,7 +242,15 @@ export function PresidentSessionScriptView() {
                       {completed} de {total} item(ns) concluídos
                     </p>
                   </div>
-                  <Badge className="bg-green-600">{Math.round(progressValue)}%</Badge>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={collapseAllItems}>
+                      Recolher todos
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" onClick={expandAllItems}>
+                      Expandir todos
+                    </Button>
+                    <Badge className="bg-green-600">{Math.round(progressValue)}%</Badge>
+                  </div>
                 </div>
                 <Progress value={progressValue} />
               </CardContent>
@@ -235,9 +265,11 @@ export function PresidentSessionScriptView() {
                   {group.items.map((item) => {
                     const draft = noteDrafts[item.id] ?? "";
                     const isSaving = savingItemId === item.id;
+                    const isCollapsed = collapsedItems.has(item.id);
+                    const itemFieldsId = `president-script-item-${item.id}`;
 
                     return (
-                      <div key={item.id} className="rounded-xl border bg-white p-4 space-y-4">
+                      <div key={item.id} className="rounded-xl border bg-white p-4">
                         <div className="flex items-start gap-3">
                           <Checkbox
                             checked={item.isCompleted}
@@ -245,12 +277,12 @@ export function PresidentSessionScriptView() {
                             disabled={isSaving}
                             className="mt-1"
                           />
-                          <div className="flex-1 space-y-2">
-                            <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-                              <p className={`text-sm md:text-base ${item.isCompleted ? "text-gray-500 line-through" : "text-gray-900"}`}>
+                          <div className="min-w-0 flex-1 space-y-3">
+                            <div className="flex items-start justify-between gap-3">
+                              <p className={`min-w-0 flex-1 text-sm md:text-base ${item.isCompleted ? "text-gray-500 line-through" : "text-gray-900"} ${isCollapsed ? "truncate" : ""}`}>
                                 {item.content}
                               </p>
-                              <div className="flex items-center gap-2">
+                              <div className="flex shrink-0 items-center gap-2">
                                 {item.isCompleted ? (
                                   <Badge className="bg-green-600">
                                     <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
@@ -259,10 +291,25 @@ export function PresidentSessionScriptView() {
                                 ) : (
                                   <Badge variant="secondary">Pendente</Badge>
                                 )}
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon"
+                                  aria-label={isCollapsed ? `Expandir item: ${item.content}` : `Recolher item: ${item.content}`}
+                                  aria-expanded={!isCollapsed}
+                                  aria-controls={itemFieldsId}
+                                  onClick={() => toggleItem(item.id)}
+                                >
+                                  {isCollapsed ? (
+                                    <ChevronDown className="h-4 w-4" />
+                                  ) : (
+                                    <ChevronUp className="h-4 w-4" />
+                                  )}
+                                </Button>
                               </div>
                             </div>
 
-                            <div className="space-y-2">
+                            <div id={itemFieldsId} hidden={isCollapsed} className="space-y-2">
                               <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                                 <NotebookPen className="h-4 w-4" />
                                 Notas do presidente

@@ -3,11 +3,12 @@
 
 import { useState, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
+import Link from 'next/link'
 import { Header } from '@/components/header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Vote, CheckCircle, X, Circle } from 'lucide-react'
+import { ArrowLeft, Vote, CheckCircle, X, Circle } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 import { APP_NAME } from '@/lib/org'
 
@@ -121,6 +122,15 @@ export default function VotingPage() {
       <Header />
       
       <div className="container max-w-4xl mx-auto px-4 py-8">
+        {session.user.role === 'PRESIDENT' && (
+          <Button asChild variant="outline" className="mb-4">
+            <Link href="/president">
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Voltar ao painel do presidente
+            </Link>
+          </Button>
+        )}
+
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">
             {APP_NAME}

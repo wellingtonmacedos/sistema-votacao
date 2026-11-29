@@ -6,6 +6,7 @@ import { signOut, useSession } from "next-auth/react"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { APP_NAME } from "@/lib/org"
+import { PresidentSessionActions } from "@/components/president-session-actions"
 import { 
   DropdownMenu, 
   DropdownMenuContent, 
@@ -101,6 +102,9 @@ export function Header() {
           </div>
         )}
       </div>
+      {session?.user?.role === "PRESIDENT" && (
+        <PresidentSessionActions userId={session.user.id} />
+      )}
     </header>
   )
 }

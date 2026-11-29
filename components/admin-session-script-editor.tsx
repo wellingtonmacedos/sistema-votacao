@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 
 type ScriptItemForm = {
+  clientId: string;
   id?: string;
   sectionTitle: string;
   content: string;
@@ -38,6 +39,7 @@ type SaveScriptApiResponse =
   | { error: string };
 
 const emptyItem = (orderIndex: number): ScriptItemForm => ({
+  clientId: globalThis.crypto?.randomUUID?.() || `new-${Date.now()}-${Math.random()}`,
   sectionTitle: "",
   content: "",
   orderIndex,
@@ -46,6 +48,7 @@ const emptyItem = (orderIndex: number): ScriptItemForm => ({
 export function AdminSessionScriptEditor({ sessionId }: { sessionId: string }) {
   const [sessionData, setSessionData] = useState<SessionScriptResponse | null>(null);
   const [items, setItems] = useState<ScriptItemForm[]>([]);
+  const [collapsedItems, setCollapsedItems] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -82,6 +85,7 @@ export function AdminSessionScriptEditor({ sessionId }: { sessionId: string }) {
       setItems(
         data.scriptItems.length > 0
           ? data.scriptItems.map((item) => ({
+              clientId: item.id,
               id: item.id,
               sectionTitle: item.sectionTitle || "",
               content: item.content,
@@ -125,10 +129,39 @@ export function AdminSessionScriptEditor({ sessionId }: { sessionId: string }) {
   };
 
   const removeItem = (index: number) => {
+    const removedClientId = items[index]?.clientId;
+    if (removedClientId) {
+      setCollapsedItems((current) => {
+        const next = new Set(current);
+        next.delete(removedClientId);
+        return next;
+      });
+    }
+
     setItems((current) => {
       const filtered = current.filter((_, itemIndex) => itemIndex !== index);
       return syncOrder(filtered.length > 0 ? filtered : [emptyItem(0)]);
     });
+  };
+
+  const toggleItem = (clientId: string) => {
+    setCollapsedItems((current) => {
+      const next = new Set(current);
+      if (next.has(clientId)) {
+        next.delete(clientId);
+      } else {
+        next.add(clientId);
+      }
+      return next;
+    });
+  };
+
+  const collapseAllItems = () => {
+    setCollapsedItems(new Set(items.map((item) => item.clientId)));
+  };
+
+  const expandAllItems = () => {
+    setCollapsedItems(new Set());
   };
 
   const moveItem = (index: number, direction: -1 | 1) => {
@@ -166,7 +199,7 @@ export function AdminSessionScriptEditor({ sessionId }: { sessionId: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           sessionId,
-          items: cleanedItems,
+          items: cleanedItems.map(({ clientId, ...item }) => item),
         }),
       });
 
@@ -181,7 +214,15 @@ export function AdminSessionScriptEditor({ sessionId }: { sessionId: string }) {
       }
 
       toast.success("Roteiro salvo com sucesso");
-      await fetchScript();
+      setItems(
+        cleanedItems.map((item, index) => ({
+          ...item,
+          id: data.items[index]?.id || item.id,
+          sectionTitle: data.items[index]?.sectionTitle || "",
+          content: data.items[index]?.content || item.content,
+          orderIndex: index,
+        }))
+      );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Erro ao salvar roteiro");
     } finally {
@@ -236,57 +277,99 @@ export function AdminSessionScriptEditor({ sessionId }: { sessionId: string }) {
         ) : (
           <div className="grid gap-6 lg:grid-cols-[1.3fr_0.9fr]">
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
+              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <CardTitle>Itens do Roteiro</CardTitle>
-                <Button type="button" variant="outline" onClick={addItem}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Adicionar item
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" size="sm" onClick={collapseAllItems}>
+                    Recolher todos
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={expandAllItems}>
+                    Expandir todos
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={addItem}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Adicionar item
+                  </Button>
+                </div>
               </CardHeader>
               <CardContent className="space-y-4">
                 {items.map((item, index) => (
-                  <div key={`${item.id || "new"}-${index}`} className="rounded-xl border p-4 space-y-3 bg-white">
+                  <div key={item.clientId} className="rounded-xl border p-4 space-y-3 bg-white">
+                    {collapsedItems.has(item.clientId) && (
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-gray-800">
+                          {item.sectionTitle.trim() || "Sem seção"}
+                        </p>
+                        <p className="truncate text-sm text-gray-500">
+                          {item.content.trim() || "Texto ainda não preenchido"}
+                        </p>
+                      </div>
+                    )}
                     <div className="flex items-center justify-between gap-2">
                       <Badge variant="secondary">Item {index + 1}</Badge>
-                      <div className="flex items-center gap-2">
-                        <Button type="button" variant="outline" size="icon" onClick={() => moveItem(index, -1)} disabled={index === 0}>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Button type="button" variant="outline" size="icon" aria-label={`Mover item ${index + 1} para cima`} onClick={() => moveItem(index, -1)} disabled={index === 0}>
                           <ChevronUp className="h-4 w-4" />
                         </Button>
                         <Button
                           type="button"
                           variant="outline"
                           size="icon"
+                          aria-label={`Mover item ${index + 1} para baixo`}
                           onClick={() => moveItem(index, 1)}
                           disabled={index === items.length - 1}
                         >
                           <ChevronDown className="h-4 w-4" />
                         </Button>
-                        <Button type="button" variant="outline" size="icon" onClick={() => removeItem(index)}>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          aria-label={collapsedItems.has(item.clientId) ? `Expandir item ${index + 1}` : `Recolher item ${index + 1}`}
+                          aria-expanded={!collapsedItems.has(item.clientId)}
+                          aria-controls={`script-item-fields-${item.clientId}`}
+                          onClick={() => toggleItem(item.clientId)}
+                        >
+                          {collapsedItems.has(item.clientId) ? (
+                            <ChevronDown className="h-4 w-4" />
+                          ) : (
+                            <ChevronUp className="h-4 w-4" />
+                          )}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          aria-label={`Remover item ${index + 1}`}
+                          onClick={() => removeItem(index)}
+                        >
                           <Trash2 className="h-4 w-4 text-red-500" />
                         </Button>
                       </div>
                     </div>
 
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium text-gray-700">Seção</label>
-                      <Input
-                        value={item.sectionTitle}
-                        onChange={(e) => updateItem(index, "sectionTitle", e.target.value)}
-                        placeholder="Ex: Pequeno Expediente"
-                      />
-                      <p className="text-xs text-gray-500">
-                        Repita a mesma seção nos itens seguintes para agrupá-los na visualização do presidente.
-                      </p>
-                    </div>
+                    <div id={`script-item-fields-${item.clientId}`} hidden={collapsedItems.has(item.clientId)} className="space-y-3">
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">Seção</label>
+                        <Input
+                          value={item.sectionTitle}
+                          onChange={(e) => updateItem(index, "sectionTitle", e.target.value)}
+                          placeholder="Ex: Pequeno Expediente"
+                        />
+                        <p className="text-xs text-gray-500">
+                          Repita a mesma seção nos itens seguintes para agrupá-los na visualização do presidente.
+                        </p>
+                      </div>
 
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium text-gray-700">Item do roteiro</label>
-                      <Textarea
-                        rows={4}
-                        value={item.content}
-                        onChange={(e) => updateItem(index, "content", e.target.value)}
-                        placeholder="Ex: Convidar a 1ª secretária para fazer a leitura do expediente da semana."
-                      />
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">Item do roteiro</label>
+                        <Textarea
+                          rows={4}
+                          value={item.content}
+                          onChange={(e) => updateItem(index, "content", e.target.value)}
+                          placeholder="Ex: Convidar a 1ª secretária para fazer a leitura do expediente da semana."
+                        />
+                      </div>
                     </div>
                   </div>
                 ))}

@@ -60,16 +60,6 @@ type AttendanceData = {
   }>
 }
 
-type MattersData = {
-  session: {
-    id: string
-  } | null
-  matters: Array<{
-    id: string
-    status: string
-  }>
-}
-
 export function PresidentDashboard() {
   const { data: session } = useSession()
   const router = useRouter()
@@ -77,16 +67,14 @@ export function PresidentDashboard() {
   const [presenceLoading, setPresenceLoading] = useState(false)
   const [currentSession, setCurrentSession] = useState<CurrentSessionData | null>(null)
   const [attendance, setAttendance] = useState<AttendanceData | null>(null)
-  const [pendingMattersCount, setPendingMattersCount] = useState(0)
   const [mySpeechRequests, setMySpeechRequests] = useState<SpeechRequestData[]>([])
   const [speechLoading, setSpeechLoading] = useState(false)
 
   const fetchDashboardData = async () => {
     try {
-      const [sessionResponse, attendanceResponse, mattersResponse] = await Promise.all([
+      const [sessionResponse, attendanceResponse] = await Promise.all([
         fetch("/api/public/current-session"),
-        fetch("/api/public/attendance"),
-        fetch("/api/matters")
+        fetch("/api/public/attendance")
       ])
 
       if (sessionResponse.ok) {
@@ -111,14 +99,6 @@ export function PresidentDashboard() {
         setAttendance(attendanceData)
       }
 
-      if (mattersResponse.ok) {
-        const mattersData: MattersData = await mattersResponse.json()
-        setPendingMattersCount(
-          (mattersData.matters || []).filter((matter) =>
-            matter.status === "PENDING" || matter.status === "VOTING"
-          ).length
-        )
-      }
     } catch (error) {
       console.error("Erro ao carregar dashboard da presidência:", error)
     } finally {
@@ -137,10 +117,6 @@ export function PresidentDashboard() {
     router.push('/president/nova-sessao')
   }
 
-  const handleManageMatters = () => {
-    router.push('/president/pautas')
-  }
-
   const handleOpenVoting = () => {
     router.push('/votar')
   }
@@ -151,6 +127,10 @@ export function PresidentDashboard() {
 
   const handleViewScript = () => {
     router.push('/president/roteiro')
+  }
+
+  const handleViewDocuments = () => {
+    router.push('/president/documentos')
   }
 
   const handleMarkPresence = async () => {
@@ -223,7 +203,7 @@ export function PresidentDashboard() {
           : `Sessão ativa: ${currentSession.title}`
 
   const statusDescription = !currentSession
-    ? "O Administrador controla criação de sessões, pautas e início das votações"
+    ? "O Administrador controla a criação de sessões, a Ordem do Dia e o início das votações"
     : attendance?.isAttendanceOpen && currentSession.currentVoting?.isActive
       ? `A chamada está aberta e há votação em andamento: ${currentSession.currentVoting.title}`
       : currentSession.currentVoting?.isActive
@@ -321,7 +301,7 @@ export function PresidentDashboard() {
         </div>
 
         {/* Quick Stats */}
-        <div className="grid md:grid-cols-3 gap-4 mb-6">
+        <div className="grid md:grid-cols-2 gap-4 mb-6">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
@@ -353,21 +333,6 @@ export function PresidentDashboard() {
               </p>
             </CardContent>
           </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Pautas Pendentes
-              </CardTitle>
-              <FileText className="h-4 w-4 text-orange-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{pendingMattersCount}</div>
-              <p className="text-xs text-gray-600">
-                {pendingMattersCount > 0 ? 'Matérias pendentes ou em votação' : 'Nenhuma pauta pendente'}
-              </p>
-            </CardContent>
-          </Card>
         </div>
 
         {/* Ações rápidas */}
@@ -380,27 +345,15 @@ export function PresidentDashboard() {
               <Button
                 className="w-full justify-start"
                 variant={currentSession ? 'default' : 'secondary'}
-                disabled={!currentSession}
-                onClick={currentSession?.currentVoting?.isActive ? handleOpenVoting : handleManageMatters}
+                disabled={!currentSession?.currentVoting?.isActive}
+                onClick={handleOpenVoting}
               >
                 <Play className="h-4 w-4 mr-2" />
-                {currentSession
-                  ? currentSession.currentVoting?.isActive
-                    ? 'Abrir Votação'
-                    : 'Acompanhar Sessão'
-                  : 'Nenhuma Sessão Ativa'}
-              </Button>
-
-              <Button
-                variant="outline"
-                className="w-full justify-start"
-                onClick={handleManageMatters}
-              >
-                <FileText className="h-4 w-4 mr-2" />
-                Ver Pautas
-                <Badge variant="secondary" className="ml-auto">
-                  {pendingMattersCount}
-                </Badge>
+                {currentSession?.currentVoting?.isActive
+                  ? 'Abrir Votação'
+                  : currentSession
+                    ? 'Aguardando Votação'
+                    : 'Nenhuma Sessão Ativa'}
               </Button>
 
               <Button
@@ -410,6 +363,15 @@ export function PresidentDashboard() {
               >
                 <ListTodo className="h-4 w-4 mr-2" />
                 Abrir Roteiro
+              </Button>
+
+              <Button
+                variant="outline"
+                className="w-full justify-start"
+                onClick={handleViewDocuments}
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                Documentos da Sessão
               </Button>
 
               <Button

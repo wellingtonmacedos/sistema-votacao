@@ -359,6 +359,9 @@ export function PublicDisplayPanel() {
   // Não usamos o criador do registro como fallback, pois o cadastro é feito
   // pelo administrador e ele não deve aparecer como proponente.
   const readingDocumentProponent = readingDocument?.proponent ?? null
+  const isVotingView = Boolean(sessionData.currentVoting?.isActive)
+  const isVotingResultView = Boolean(votingResult && !sessionData.currentVoting?.isActive)
+  const isCompactPanelView = isVotingView || isVotingResultView
 
   // Se não houver sessão ativa
   if (!sessionData) {
@@ -378,24 +381,28 @@ export function PublicDisplayPanel() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 text-white">
+    <div className={`min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 text-white ${
+      isVotingView ? 'lg:flex lg:h-screen lg:min-h-0 lg:flex-col lg:overflow-hidden' : ''
+    }`}>
       {/* Header */}
-      <header className="bg-black/30 backdrop-blur-sm p-6 border-b border-white/20">
+      <header className={`shrink-0 bg-black/30 backdrop-blur-sm border-b border-white/20 ${
+        isCompactPanelView ? 'px-4 py-3 sm:px-6' : 'p-6'
+      }`}>
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-4xl font-bold mb-2">
+            <h1 className={`font-bold ${isCompactPanelView ? 'mb-1 text-2xl sm:text-3xl' : 'mb-2 text-4xl'}`}>
               CÂMARA DE VEREADORES
             </h1>
-            <p className="text-xl opacity-90">
+            <p className={`${isCompactPanelView ? 'text-sm sm:text-base' : 'text-xl'} opacity-90`}>
               {sessionData.title} - {new Date(sessionData.date).toLocaleDateString('pt-BR')}
             </p>
           </div>
           <div className="text-right">
-            <div className="text-3xl font-mono font-bold mb-2">
+            <div className={`font-mono font-bold ${isCompactPanelView ? 'mb-1 text-xl sm:text-2xl' : 'mb-2 text-3xl'}`}>
               {currentTime.toLocaleTimeString('pt-BR')}
             </div>
             <div className="flex items-center gap-3">
-              <Badge className={`text-lg px-4 py-2 ${statusInfo.color} text-white border-0`}>
+              <Badge className={`${isCompactPanelView ? 'px-3 py-1 text-sm' : 'px-4 py-2 text-lg'} ${statusInfo.color} text-white border-0`}>
                 {statusInfo.label}
               </Badge>
               
@@ -418,7 +425,13 @@ export function PublicDisplayPanel() {
         </div>
       </header>
 
-      <div className="p-6 grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100vh-140px)]">
+      <div className={`grid grid-cols-1 gap-6 p-6 lg:grid-cols-3 ${
+        isVotingView
+          ? 'lg:grid-rows-1 lg:min-h-0 lg:flex-1 lg:overflow-hidden'
+          : isVotingResultView
+            ? 'min-h-[calc(100vh-140px)]'
+          : 'h-[calc(100vh-140px)]'
+      }`}>
         {/* Lista de Presença - Quando a chamada estiver aberta E não houver outro conteúdo prioritário */}
         {attendanceData && attendanceData.isAttendanceOpen && 
          !((sessionData.currentVoting && sessionData.currentVoting.isActive) || 
@@ -426,41 +439,41 @@ export function PublicDisplayPanel() {
            (sessionData.status === 'CONSIDERACOES_FINAIS') || 
            consideracoesFinais.some(r => r.isSpeaking) || 
            tribunaLivre.some(r => r.isSpeaking)) && (
-          <Card className="lg:col-span-2 bg-white/10 backdrop-blur-sm border-white/20">
-            <CardContent className="p-3 h-full">
+          <Card className="bg-white/10 backdrop-blur-sm border-white/20 lg:col-span-2 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden">
+            <CardContent className="h-full px-3 pb-3 pt-2 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
               {/* Header compacto */}
-              <div className="relative mb-3">
+              <div className="relative mb-2 shrink-0">
                 <div className="flex items-center justify-between gap-4">
                   {/* Título */}
                   <div className="flex items-center">
-                    <Users className="h-6 w-6 mr-2 text-emerald-400" />
-                    <h3 className="text-xl font-bold text-white">CHAMADA DE PRESENÇA</h3>
+                    <Users className="mr-1.5 h-5 w-5 text-emerald-400" />
+                    <h3 className="text-lg font-bold text-white">CHAMADA DE PRESENÇA</h3>
                   </div>
                   
                   {/* Status do quórum compacto */}
-                  <div className="flex items-center gap-3">
-                    <div className={`inline-flex items-center px-3 py-1.5 rounded-full font-bold text-sm text-white shadow-lg ${
+                  <div className="flex items-center gap-2">
+                    <div className={`inline-flex items-center rounded-full px-2.5 py-1 font-bold text-xs text-white shadow-lg ${
                       attendanceData.hasQuorum 
                         ? 'bg-gradient-to-r from-emerald-500 to-green-600' 
                         : 'bg-gradient-to-r from-red-500 to-rose-600'
                     }`}>
-                      <div className={`w-2 h-2 rounded-full mr-2 ${
+                      <div className={`mr-1.5 h-2 w-2 rounded-full ${
                         attendanceData.hasQuorum ? 'bg-white animate-pulse' : 'bg-white/80'
                       }`}></div>
                       {attendanceData.hasQuorum ? '✅ QUÓRUM' : '⏳ AGUARDANDO'}
                     </div>
                     
                     {/* Contador */}
-                    <div className="bg-white/10 px-3 py-1.5 rounded-lg border border-white/20">
-                      <span className="text-lg font-bold text-white">{attendanceData.presentCount}</span>
+                    <div className="rounded-lg border border-white/20 bg-white/10 px-2.5 py-1">
+                      <span className="text-base font-bold text-white">{attendanceData.presentCount}</span>
                       <span className="text-sm text-white/70"> / {attendanceData.totalCount}</span>
                     </div>
                   </div>
                 </div>
                 
                 {/* Barra de progresso compacta */}
-                <div className="mt-2">
-                  <div className="h-2 bg-white/20 rounded-full overflow-hidden">
+                <div className="mt-1.5">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-white/20">
                     <div 
                       className={`h-full rounded-full transition-all duration-500 ${
                         attendanceData.hasQuorum 
@@ -475,216 +488,177 @@ export function PublicDisplayPanel() {
                 </div>
               </div>
 
-              {/* Grid de vereadores - layout compacto para caber na tela */}
-              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-2 p-1">
-                {attendanceData.attendances.map((attendance, index) => (
-                  <div 
-                    key={attendance.id}
-                    className={`group relative overflow-hidden rounded-lg transition-all duration-300 ${
-                      attendance.isPresent 
-                        ? 'bg-gradient-to-br from-emerald-500/40 to-green-600/30 border border-emerald-400/50' 
-                        : attendance.absenceJustification
-                          ? 'bg-gradient-to-br from-amber-500/35 to-yellow-600/20 border border-amber-400/50'
-                          : 'bg-gradient-to-br from-slate-600/30 to-gray-700/20 border border-gray-500/30'
-                    } shadow-lg backdrop-blur-sm`}
-                  >
-                    {/* Status indicator no topo */}
-                    <div className={`absolute top-0 left-0 right-0 h-0.5 ${
-                      attendance.isPresent 
-                        ? 'bg-gradient-to-r from-emerald-400 to-green-500' 
-                        : attendance.absenceJustification
-                          ? 'bg-gradient-to-r from-amber-300 to-yellow-500'
-                          : 'bg-gradient-to-r from-gray-400 to-slate-500'
-                    }`}></div>
+              {/* Grid horizontal inspirado nos cards da votação */}
+              <ScrollArea className="h-[calc(100vh-300px)] min-h-[220px] lg:h-auto lg:min-h-0 lg:flex-1">
+                <div className="grid grid-cols-1 gap-2 p-1 min-[560px]:grid-cols-2">
+                  {attendanceData.attendances.map((attendance) => {
+                  const attendanceState = attendance.isPresent
+                    ? {
+                        card: 'from-emerald-500/30 via-green-500/20 to-teal-500/15 border-emerald-400/40',
+                        stripe: 'bg-emerald-400',
+                        avatar: 'bg-emerald-600 ring-2 ring-emerald-300/50',
+                        badge: 'bg-green-600',
+                        label: 'PRESENTE',
+                        icon: '✓',
+                        detail: 'text-emerald-300'
+                      }
+                    : attendance.absenceJustification
+                      ? {
+                          card: 'from-amber-500/30 via-yellow-500/20 to-orange-500/15 border-amber-400/40',
+                          stripe: 'bg-amber-400',
+                          avatar: 'bg-amber-600 ring-2 ring-amber-300/50',
+                          badge: 'bg-amber-600',
+                          label: 'JUSTIFICADA',
+                          icon: '!',
+                          detail: 'text-amber-200'
+                        }
+                      : {
+                          card: 'from-slate-600/20 via-gray-500/15 to-slate-500/10 border-gray-400/30',
+                          stripe: 'bg-gray-400',
+                          avatar: 'bg-slate-600 ring-2 ring-white/20 grayscale',
+                          badge: 'bg-slate-600',
+                          label: 'AUSENTE',
+                          icon: '×',
+                          detail: 'text-white/60'
+                        }
 
-                    <div className="relative p-2 text-center">
-                      {/* Avatar/Foto compacto */}
-                      <div className="relative mb-1">
-                        {attendance.user.photoUrl ? (
-                          <img 
-                            src={attendance.user.photoUrl}
-                            alt={getDisplayName(attendance.user)}
-                            className={`w-10 h-10 mx-auto rounded-full object-cover shadow-md ${
-                              attendance.isPresent 
-                                ? 'ring-2 ring-emerald-400/60' 
-                                : attendance.absenceJustification
-                                  ? 'ring-2 ring-amber-300/70 opacity-90'
-                                  : 'ring-2 ring-gray-400/40 grayscale opacity-70'
-                            }`}
-                            onError={(e) => {
-                              e.currentTarget.style.display = 'none'
-                              const fallback = e.currentTarget.nextElementSibling as HTMLElement
-                              if (fallback) fallback.style.display = 'flex'
-                            }}
-                          />
-                        ) : null}
-                        <div className={`w-10 h-10 mx-auto rounded-full items-center justify-center text-white font-bold text-sm shadow-md ${
-                          attendance.isPresent 
-                            ? 'bg-gradient-to-br from-emerald-500 to-green-600 ring-2 ring-emerald-400/40' 
-                            : attendance.absenceJustification
-                              ? 'bg-gradient-to-br from-amber-500 to-yellow-600 ring-2 ring-amber-300/50'
-                              : 'bg-gradient-to-br from-gray-500 to-slate-600 ring-2 ring-gray-400/30'
-                        } ${attendance.user.photoUrl ? 'hidden' : 'flex'}`}>
-                          {getDisplayName(attendance.user).split(' ').map(n => n[0]).slice(0, 2).join('')}
-                        </div>
-                        
-                        {/* Status badge no avatar */}
-                        <div className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full flex items-center justify-center text-white text-[8px] font-bold shadow ${
-                          attendance.isPresent ? 'bg-green-500' : attendance.absenceJustification ? 'bg-amber-500' : 'bg-red-500'
-                        }`}>
-                          {attendance.isPresent ? '✓' : attendance.absenceJustification ? '!' : '×'}
-                        </div>
-                      </div>
-                      
-                      {/* Nome do vereador - compacto */}
-                      <h4 className="font-semibold text-white text-[10px] leading-tight truncate px-0.5">
-                        {getDisplayName(attendance.user).toUpperCase()}
-                      </h4>
+                  return (
+                    <div
+                      key={attendance.id}
+                      className={`group relative isolate min-h-[72px] overflow-hidden rounded-lg border bg-gradient-to-br ${attendanceState.card} shadow-md backdrop-blur-sm transition-all duration-500 hover:shadow-lg`}
+                    >
+                      <div className={`absolute inset-y-0 left-0 z-10 w-1 ${attendanceState.stripe}`} />
 
-                      {/* Partido */}
-                      {attendance.user.party && (
-                        <div className="flex items-center justify-center gap-0.5 mt-0.5">
-                          {attendance.user.partyLogoUrl && (
-                            <img 
-                              src={attendance.user.partyLogoUrl} 
-                              alt={attendance.user.party}
-                              className="w-3 h-3 object-contain"
-                              onError={(e) => e.currentTarget.style.display = 'none'}
+                      <div className="relative z-20 flex min-h-[72px] items-center gap-2 py-2 pl-2.5 pr-2">
+                        <div className={`relative h-11 w-11 shrink-0 overflow-hidden rounded-full shadow-md ${attendanceState.avatar}`}>
+                          {attendance.user.photoUrl && (
+                            <img
+                              src={attendance.user.photoUrl}
+                              alt={getDisplayName(attendance.user)}
+                              className="h-full w-full object-cover"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none'
+                                const fallback = e.currentTarget.nextElementSibling as HTMLElement
+                                if (fallback) fallback.style.display = 'flex'
+                              }}
                             />
                           )}
-                          <span className="text-[8px] text-white/70 font-medium">{attendance.user.party}</span>
+                          <span className={`${attendance.user.photoUrl ? 'hidden' : 'flex'} absolute inset-0 items-center justify-center text-sm font-bold text-white`}>
+                            {getDisplayName(attendance.user).split(' ').map(n => n[0]).slice(0, 2).join('')}
+                          </span>
+                          <div className={`absolute -bottom-0.5 -right-0.5 z-10 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white shadow ${attendanceState.badge}`}>
+                            {attendanceState.icon}
+                          </div>
                         </div>
-                      )}
-                      
-                      {/* Status badge compacto */}
-                      <div className="mt-1">
-                        {attendance.isPresent ? (
-                          <div className="inline-flex items-center px-2 py-0.5 rounded-full bg-gradient-to-r from-emerald-500 to-green-600 text-white font-bold text-[8px] shadow">
-                            <div className="w-1.5 h-1.5 bg-white rounded-full mr-1 animate-pulse"></div>
-                            PRESENTE
-                          </div>
-                        ) : attendance.absenceJustification ? (
-                          <div className="inline-flex items-center px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-600 text-white font-bold text-[8px] shadow">
-                            FALTA JUSTIFICADA
-                          </div>
-                        ) : (
-                          <div className="inline-flex items-center px-2 py-0.5 rounded-full bg-gradient-to-r from-gray-500 to-slate-600 text-white font-bold text-[8px] shadow">
-                            AUSENTE
-                          </div>
-                        )}
-                      </div>
 
-                      {/* Horário de chegada - compacto */}
-                      {attendance.isPresent && attendance.arrivedAt && (
-                        <div className="text-[8px] text-emerald-300 font-medium mt-0.5">
-                          {new Date(attendance.arrivedAt).toLocaleTimeString('pt-BR', {
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })}
+                        <div className="min-w-0 flex-1">
+                          <h4
+                            title={getDisplayName(attendance.user)}
+                            className="truncate text-xs font-bold leading-tight tracking-wide text-white sm:text-sm"
+                          >
+                            {getDisplayName(attendance.user).toUpperCase()}
+                          </h4>
+                          {attendance.user.party && (
+                            <div className="mt-1 flex min-w-0 items-center gap-1 text-[10px] font-medium text-white/70">
+                              {attendance.user.partyLogoUrl && (
+                                <img
+                                  src={attendance.user.partyLogoUrl}
+                                  alt=""
+                                  className="h-3.5 w-3.5 shrink-0 object-contain"
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = 'none'
+                                  }}
+                                />
+                              )}
+                              <span className="truncate">{attendance.user.party}</span>
+                            </div>
+                          )}
+                          {!attendance.isPresent && attendance.absenceJustification && (
+                            <p
+                              title={attendance.absenceJustification}
+                              className={`mt-1 truncate text-[9px] leading-tight ${attendanceState.detail}`}
+                            >
+                              {attendance.absenceJustification}
+                            </p>
+                          )}
                         </div>
-                      )}
-                      {!attendance.isPresent && attendance.absenceJustification && (
-                        <div className="mt-1 rounded bg-black/10 px-1.5 py-1 text-[8px] leading-tight text-amber-100">
-                          {attendance.absenceJustification}
+
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          <div className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-bold text-white shadow sm:text-[10px] ${attendanceState.badge}`}>
+                            <div className={`h-1.5 w-1.5 rounded-full bg-white ${attendance.isPresent ? 'animate-pulse' : ''}`} />
+                            {attendanceState.label}
+                          </div>
+                          {attendance.isPresent && attendance.arrivedAt && (
+                            <span className={`text-[9px] font-medium ${attendanceState.detail}`}>
+                              {new Date(attendance.arrivedAt).toLocaleTimeString('pt-BR', {
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })}
+                            </span>
+                          )}
                         </div>
-                      )}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  )
+                  })}
+                </div>
+              </ScrollArea>
             </CardContent>
           </Card>
         )}
 
         {/* Tela de Votação - Similar à de Presença */}
         {sessionData.currentVoting && sessionData.currentVoting.isActive && attendanceData && (
-          <Card className="lg:col-span-2 bg-white/10 backdrop-blur-sm border-white/20">
-            <CardContent className="p-6 h-full">
-              <div className="relative mb-8">
-                <div className="flex items-center justify-between">
+          <Card className="lg:col-span-2 bg-white/10 backdrop-blur-sm border-white/20 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden">
+            <CardContent className="flex flex-col p-4 sm:p-6 lg:h-full lg:min-h-0 lg:p-4">
+              <div className="relative mb-3 shrink-0 sm:mb-4">
+                <div className="flex">
                   {/* Título principal com gradiente */}
-                  <div className="flex items-center">
+                  <div className="flex min-w-0 items-start gap-2">
                     <div className="relative">
-                      <Vote className="h-10 w-10 mr-4 text-red-400 drop-shadow-lg" />
-                      <div className="absolute inset-0 h-10 w-10 mr-4 text-red-400/30 animate-ping"></div>
+                      <Vote className="mt-0.5 h-7 w-7 shrink-0 text-red-400 drop-shadow-lg" />
+                      <div className="absolute inset-0 h-7 w-7 text-red-400/30 animate-ping"></div>
                     </div>
-                    <div>
-                      <h3 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-red-200 mb-1 tracking-wide">
+                    <div className="min-w-0">
+                      <h3 className="mb-1 text-xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-white to-red-200 sm:text-2xl">
                         VOTAÇÃO EM ANDAMENTO
                       </h3>
-                      <p className="text-lg text-red-100/90 font-medium">
+                      <p className="text-sm font-medium leading-snug text-red-100/90 sm:text-base">
                         {sessionData.currentVoting.title}
                       </p>
-                      <div className="flex gap-2 mt-2">
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                         {sessionData.currentVoting.type === 'document' && sessionData.currentVoting.documentType && (
-                          <Badge variant="outline" className="text-xs border-white/30 text-white/70">
+                          <Badge variant="outline" className="border-white/30 py-0 text-[10px] text-white/70">
                             {sessionData.currentVoting.documentType}
                           </Badge>
                         )}
                         {sessionData.currentVoting.type === 'matter' && (
-                          <Badge variant="outline" className="text-xs border-white/30 text-white/70">
+                          <Badge variant="outline" className="border-white/30 py-0 text-[10px] text-white/70">
                             MATÉRIA
                           </Badge>
                         )}
                         {sessionData.currentVoting.author && (
-                          <span className="text-xs text-white/60">
+                          <span className="text-[10px] text-white/60">
                             Autor informado: {sessionData.currentVoting.author}
                           </span>
                         )}
                       </div>
                       {sessionData.currentVoting.proponent && (
-                        <div className="mt-3">
-                          <ProponentInfo proponent={sessionData.currentVoting.proponent} />
+                        <div className="mt-1">
+                          <ProponentInfo proponent={sessionData.currentVoting.proponent} compact />
                         </div>
                       )}
                     </div>
                   </div>
                   
-                  {/* Estatísticas da votação */}
-                  <div className="text-right">
-                    <div className="space-y-2">
-                      <div className="flex gap-4 justify-end">
-                        <div className="text-center bg-green-500/20 px-4 py-2 rounded-xl backdrop-blur-sm border border-green-400/30">
-                          <div className="text-2xl font-bold text-green-400">
-                            {sessionData.currentVoting.votes.yes}
-                          </div>
-                          <div className="text-xs text-green-300 uppercase tracking-wide">
-                            Favorável
-                          </div>
-                        </div>
-                        <div className="text-center bg-red-500/20 px-4 py-2 rounded-xl backdrop-blur-sm border border-red-400/30">
-                          <div className="text-2xl font-bold text-red-400">
-                            {sessionData.currentVoting.votes.no}
-                          </div>
-                          <div className="text-xs text-red-300 uppercase tracking-wide">
-                            Contrário
-                          </div>
-                        </div>
-                        <div className="text-center bg-yellow-500/20 px-4 py-2 rounded-xl backdrop-blur-sm border border-yellow-400/30">
-                          <div className="text-2xl font-bold text-yellow-400">
-                            {sessionData.currentVoting.votes.abstention}
-                          </div>
-                          <div className="text-xs text-yellow-300 uppercase tracking-wide">
-                            Abstenção
-                          </div>
-                        </div>
-                      </div>
-                      
-                      <div className="text-center">
-                        <div className="text-sm text-white/80 font-medium bg-white/10 px-4 py-2 rounded-lg backdrop-blur-sm border border-white/20">
-                          📊 {sessionData.currentVoting.votes.yes + sessionData.currentVoting.votes.no + sessionData.currentVoting.votes.abstention} / {sessionData.currentVoting.totalVoters} votaram
-                        </div>
-                      </div>
-                    </div>
-                  </div>
                 </div>
               </div>
 
-              <ScrollArea className="h-[calc(100%-200px)]">
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 p-2">
+              <ScrollArea className="h-[55vh] min-h-[250px] lg:h-auto lg:min-h-0 lg:flex-1">
+                <div className="grid grid-cols-1 min-[560px]:grid-cols-2 gap-2 p-2">
                   {attendanceData.attendances
                     .filter(attendance => attendance.isPresent)
-                    .map((attendance, index) => {
+                    .map((attendance) => {
                       // Buscar o voto deste vereador
                       const userVote = votingVotes.find(vote => vote.user.id === attendance.user.id)
                       let voteColor = 'from-slate-600/20 via-gray-500/15 to-slate-500/10 border-gray-400/30'
@@ -714,150 +688,103 @@ export function PublicDisplayPanel() {
                       return (
                         <div 
                           key={attendance.id}
-                          className={`group relative overflow-hidden rounded-xl transition-all duration-700 ease-out transform hover:scale-105 hover:-translate-y-1 bg-gradient-to-br ${voteColor} shadow-xl backdrop-blur-sm hover:shadow-2xl`}
-                          style={{
-                            animationDelay: `${index * 50}ms`
-                          }}
+                          className={`group relative isolate min-h-[72px] overflow-visible rounded-lg border bg-gradient-to-br ${voteColor} shadow-md backdrop-blur-sm transition-all duration-500 hover:shadow-lg`}
                         >
-                          {/* Efeito de brilho no hover */}
-                          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out"></div>
-                          
-                          {/* Status indicator no topo */}
-                          <div className={`absolute top-0 left-0 right-0 h-1 ${
-                            userVote 
-                              ? userVote.voteType === 'YES' ? 'bg-gradient-to-r from-emerald-400 to-green-500' :
-                                userVote.voteType === 'NO' ? 'bg-gradient-to-r from-red-400 to-rose-500' :
-                                'bg-gradient-to-r from-yellow-400 to-amber-500'
-                              : 'bg-gradient-to-r from-gray-400 to-slate-500'
-                          }`}></div>
+                          {userVote && (
+                            <div
+                              aria-hidden="true"
+                              className={`vote-card-ring pointer-events-none absolute -inset-[2px] z-30 rounded-[10px] border-2 ${
+                                userVote.voteType === 'YES' ? 'border-emerald-300/80' :
+                                userVote.voteType === 'NO' ? 'border-red-300/80' :
+                                'border-yellow-300/80'
+                              }`}
+                            />
+                          )}
 
-                          <div className="relative p-5 text-center">
-                            {/* Avatar com gradiente e sombra */}
-                            <div className="relative mb-4">
-                              <div className={`w-16 h-16 mx-auto rounded-full flex items-center justify-center text-white font-bold text-xl shadow-lg transition-all duration-300 group-hover:shadow-xl overflow-hidden ${
-                                userVote
-                                  ? userVote.voteType === 'YES' ? 'bg-gradient-to-br from-emerald-500 to-green-600 ring-4 ring-emerald-400/30' :
-                                    userVote.voteType === 'NO' ? 'bg-gradient-to-br from-red-500 to-rose-600 ring-4 ring-red-400/30' :
-                                    'bg-gradient-to-br from-yellow-500 to-amber-600 ring-4 ring-yellow-400/30'
-                                  : 'bg-gradient-to-br from-gray-500 to-slate-600 ring-4 ring-gray-400/20'
-                              }`}>
-                                {attendance.user.photoUrl ? (
-                                  <img 
-                                    src={attendance.user.photoUrl} 
-                                    alt={getDisplayName(attendance.user)}
-                                    className="w-full h-full object-cover"
-                                    onError={(e) => {
-                                      // Fallback para iniciais se a imagem falhar
-                                      e.currentTarget.style.display = 'none';
-                                      e.currentTarget.parentElement!.innerText = getDisplayName(attendance.user).split(' ').map(n => n[0]).slice(0, 2).join('');
-                                    }}
-                                  />
-                                ) : (
-                                  <span className="drop-shadow-sm">
-                                    {getDisplayName(attendance.user).split(' ').map(n => n[0]).slice(0, 2).join('')}
-                                  </span>
-                                )}
-                              </div>
-                              
-                              {/* Pulse animation para quem já votou */}
-                              {userVote && (
-                                <div className={`absolute inset-0 rounded-full animate-ping pointer-events-none ${
-                                  userVote.voteType === 'YES' ? 'bg-emerald-400/30' :
-                                  userVote.voteType === 'NO' ? 'bg-red-400/30' :
-                                  'bg-yellow-400/30'
-                                }`}></div>
-                              )}
-                              
-                              {/* Status badge no avatar */}
-                              <div className={`absolute -bottom-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold shadow-lg z-10 ${voteBadgeColor}`}>
-                                {voteIcon}
-                              </div>
-                            </div>
-                            
-                            {/* Nome do vereador */}
-                            <h4 className="font-bold text-white text-sm leading-tight tracking-wide mb-1">
-                              {getDisplayName(attendance.user).toUpperCase()}
-                            </h4>
-                            
-                            {/* Partido e Logo */}
-                            {attendance.user.party && (
-                              <div className="mb-2 flex items-center justify-center gap-2">
-                                {attendance.user.partyLogoUrl ? (
-                                  <div className="h-6 w-auto bg-white/10 rounded px-1 flex items-center justify-center">
-                                    <img 
-                                      src={attendance.user.partyLogoUrl} 
-                                      alt={`Logo ${attendance.user.party}`}
-                                      className="h-5 w-auto object-contain"
-                                      onError={(e) => {
-                                        e.currentTarget.style.display = 'none';
-                                        // Fallback para texto se a imagem falhar
-                                        const badge = document.getElementById(`badge-${attendance.user.id}`);
-                                        if (badge) badge.style.display = 'flex';
-                                      }}
-                                    />
-                                    {/* Fallback badge (hidden by default if image loads) */}
-                                    <Badge 
-                                      id={`badge-${attendance.user.id}`}
-                                      variant="outline" 
-                                      className="border-white/30 text-white/90 text-[10px] px-2 py-0 h-5 hidden"
-                                    >
-                                      {attendance.user.party}
-                                    </Badge>
-                                  </div>
-                                ) : (
-                                  <Badge variant="outline" className="border-white/30 text-white/90 text-[10px] px-2 py-0 h-5">
-                                    {attendance.user.party}
-                                  </Badge>
-                                )}
-                              </div>
-                            )}
-                            
-                            {/* Status do voto */}
-                            <div className="mb-3">
-                              <div className={`inline-flex items-center px-4 py-2 rounded-full text-white font-bold text-xs shadow-lg ${
-                                userVote
-                                  ? userVote.voteType === 'YES' ? 'bg-gradient-to-r from-emerald-500 to-green-600' :
-                                    userVote.voteType === 'NO' ? 'bg-gradient-to-r from-red-500 to-rose-600' :
-                                    'bg-gradient-to-r from-yellow-500 to-amber-600'
-                                  : 'bg-gradient-to-r from-gray-500 to-slate-600'
-                              }`}>
-                                <div className={`w-2 h-2 rounded-full mr-2 ${
-                                  userVote ? 'bg-white animate-pulse' : 'bg-gray-300'
-                                }`}></div>
-                                {voteText}
-                              </div>
-                            </div>
-
-                            {/* Horário do voto */}
-                            {userVote && (
-                              <div className={`text-xs font-medium rounded-lg px-2 py-1 backdrop-blur-sm ${
-                                userVote.voteType === 'YES' ? 'text-emerald-300 bg-emerald-900/30' :
-                                userVote.voteType === 'NO' ? 'text-red-300 bg-red-900/30' :
-                                'text-yellow-300 bg-yellow-900/30'
-                              }`}>
-                                🗳️ {new Date(userVote.votedAt).toLocaleTimeString('pt-BR', {
-                                  hour: '2-digit',
-                                  minute: '2-digit'
-                                })}
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Decorative elements */}
-                          <div className={`absolute top-2 right-2 w-2 h-2 rounded-full opacity-60 ${
+                          <div className={`absolute inset-y-0 left-0 z-10 w-1 ${
                             userVote 
                               ? userVote.voteType === 'YES' ? 'bg-emerald-400' :
                                 userVote.voteType === 'NO' ? 'bg-red-400' :
                                 'bg-yellow-400'
                               : 'bg-gray-400'
                           }`}></div>
-                          <div className={`absolute bottom-2 left-2 w-1 h-1 rounded-full opacity-40 ${
-                            userVote 
-                              ? userVote.voteType === 'YES' ? 'bg-green-400' :
-                                userVote.voteType === 'NO' ? 'bg-rose-400' :
-                                'bg-amber-400'
-                              : 'bg-gray-400'
-                          }`}></div>
+
+                          <div className="relative z-20 flex min-h-[72px] items-center gap-2 py-2 pl-2.5 pr-2">
+                            <div className={`relative h-11 w-11 shrink-0 overflow-hidden rounded-full shadow-md ${
+                                userVote
+                                  ? userVote.voteType === 'YES' ? 'bg-emerald-600 ring-2 ring-emerald-300/50' :
+                                    userVote.voteType === 'NO' ? 'bg-red-600 ring-2 ring-red-300/50' :
+                                    'bg-yellow-600 ring-2 ring-yellow-300/50'
+                                  : 'bg-slate-600 ring-2 ring-white/20'
+                              }`}>
+                              {attendance.user.photoUrl && (
+                                  <img 
+                                    src={attendance.user.photoUrl} 
+                                    alt={getDisplayName(attendance.user)}
+                                    className="h-full w-full object-cover"
+                                    onError={(e) => {
+                                      e.currentTarget.style.display = 'none';
+                                      const fallback = e.currentTarget.nextElementSibling as HTMLElement
+                                      if (fallback) fallback.style.display = 'flex'
+                                    }}
+                                  />
+                              )}
+                              <span className={`${attendance.user.photoUrl ? 'hidden' : 'flex'} absolute inset-0 items-center justify-center text-sm font-bold text-white`}>
+                                {getDisplayName(attendance.user).split(' ').map(n => n[0]).slice(0, 2).join('')}
+                              </span>
+                              <div className={`absolute -bottom-0.5 -right-0.5 z-10 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white shadow ${voteBadgeColor}`}>
+                                {voteIcon}
+                              </div>
+                            </div>
+                            
+                            <div className="min-w-0 flex-1">
+                              <h4 className="truncate text-xs font-bold leading-tight tracking-wide text-white sm:text-sm">
+                                {getDisplayName(attendance.user).toUpperCase()}
+                              </h4>
+                              {attendance.user.party && (
+                                <div className="mt-1 flex min-w-0 items-center gap-1 text-[10px] font-medium text-white/70">
+                                  {attendance.user.partyLogoUrl && (
+                                    <img
+                                      src={attendance.user.partyLogoUrl}
+                                      alt=""
+                                      className="h-3.5 w-3.5 shrink-0 object-contain"
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = 'none'
+                                      }}
+                                    />
+                                  )}
+                                  <span className="truncate">{attendance.user.party}</span>
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="flex shrink-0 flex-col items-end gap-1">
+                              <div className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-bold text-white shadow sm:text-[10px] ${
+                                userVote
+                                  ? userVote.voteType === 'YES' ? 'bg-green-600' :
+                                    userVote.voteType === 'NO' ? 'bg-red-600' :
+                                    'bg-yellow-600'
+                                  : 'bg-slate-600'
+                              }`}>
+                                <div className={`h-1.5 w-1.5 rounded-full ${
+                                  userVote ? 'bg-white animate-pulse' : 'bg-gray-300'
+                                }`}></div>
+                                {voteText}
+                              </div>
+                              {userVote && (
+                                <div className={`text-[9px] font-medium ${
+                                  userVote.voteType === 'YES' ? 'text-emerald-300' :
+                                  userVote.voteType === 'NO' ? 'text-red-300' :
+                                  'text-yellow-300'
+                                }`}>
+                                  {new Date(userVote.votedAt).toLocaleTimeString('pt-BR', {
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          </div>
                         </div>
                       )
                     })}
@@ -1250,57 +1177,57 @@ export function PublicDisplayPanel() {
 
         {/* Tela de Resultado da Votação (quando finalizada) */}
         {votingResult && (
-          <Card className="lg:col-span-2 bg-white/10 backdrop-blur-sm border-white/20">
-            <CardContent className="p-6 h-full">
-              <div className="text-center space-y-8">
+          <Card className="bg-white/10 backdrop-blur-sm border-white/20 lg:col-span-2 lg:h-full lg:min-h-0">
+            <CardContent className="h-full p-3 sm:p-4">
+              <div className="space-y-4 text-center sm:space-y-5">
                 <div className="relative">
                   <div className="flex items-center justify-center">
                     <div className="relative">
-                      <CheckCircle className="h-16 w-16 text-green-400 drop-shadow-lg" />
-                      <div className="absolute inset-0 h-16 w-16 text-green-400/30 animate-ping"></div>
+                      <CheckCircle className="h-12 w-12 text-green-400 drop-shadow-lg sm:h-14 sm:w-14" />
+                      <div className="absolute inset-0 h-12 w-12 text-green-400/30 animate-ping sm:h-14 sm:w-14"></div>
                     </div>
                   </div>
-                  <h3 className="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-green-200 mt-4 tracking-wide">
+                  <h3 className="mt-2 text-2xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-white to-green-200 sm:text-3xl">
                     RESULTADO DA VOTAÇÃO
                   </h3>
-                  <p className="text-xl text-green-100/90 font-medium mt-2">
+                  <p className="mt-1 text-base font-medium leading-snug text-green-100/90 sm:text-lg">
                     {votingResult.title}
                   </p>
                 </div>
 
-                <div className="grid grid-cols-3 gap-6">
-                  <div className="text-center bg-green-500/20 p-6 rounded-2xl backdrop-blur-sm border border-green-400/30">
-                    <div className="text-5xl font-bold text-green-400 mb-2">
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                  <div className="rounded-xl border border-green-400/30 bg-green-500/20 p-3 text-center backdrop-blur-sm sm:p-4">
+                    <div className="mb-1 text-3xl font-bold text-green-400 sm:text-4xl">
                       {votingResult.results.yes}
                     </div>
-                    <div className="text-lg text-green-300 uppercase tracking-wide">
+                    <div className="text-xs uppercase tracking-wide text-green-300 sm:text-sm">
                       Favoráveis
                     </div>
                   </div>
-                  <div className="text-center bg-red-500/20 p-6 rounded-2xl backdrop-blur-sm border border-red-400/30">
-                    <div className="text-5xl font-bold text-red-400 mb-2">
+                  <div className="rounded-xl border border-red-400/30 bg-red-500/20 p-3 text-center backdrop-blur-sm sm:p-4">
+                    <div className="mb-1 text-3xl font-bold text-red-400 sm:text-4xl">
                       {votingResult.results.no}
                     </div>
-                    <div className="text-lg text-red-300 uppercase tracking-wide">
+                    <div className="text-xs uppercase tracking-wide text-red-300 sm:text-sm">
                       Contrários
                     </div>
                   </div>
-                  <div className="text-center bg-yellow-500/20 p-6 rounded-2xl backdrop-blur-sm border border-yellow-400/30">
-                    <div className="text-5xl font-bold text-yellow-400 mb-2">
+                  <div className="rounded-xl border border-yellow-400/30 bg-yellow-500/20 p-3 text-center backdrop-blur-sm sm:p-4">
+                    <div className="mb-1 text-3xl font-bold text-yellow-400 sm:text-4xl">
                       {votingResult.results.abstention || 0}
                     </div>
-                    <div className="text-lg text-yellow-300 uppercase tracking-wide">
+                    <div className="text-xs uppercase tracking-wide text-yellow-300 sm:text-sm">
                       Abstenções
                     </div>
                   </div>
                 </div>
 
-                <div className={`inline-flex items-center px-8 py-4 rounded-2xl font-bold text-2xl text-white shadow-2xl backdrop-blur-sm border-2 ${
+                <div className={`inline-flex items-center rounded-xl border-2 px-6 py-3 text-lg font-bold text-white shadow-xl backdrop-blur-sm sm:text-xl ${
                   votingResult.results.status === 'APPROVED' || votingResult.results.approved
                     ? 'bg-gradient-to-r from-emerald-500 to-green-600 border-emerald-300/40 shadow-emerald-500/30'
                     : 'bg-gradient-to-r from-red-500 to-rose-600 border-red-300/40 shadow-red-500/30'
                 }`}>
-                  <div className={`w-4 h-4 rounded-full mr-4 bg-white animate-pulse`}></div>
+                  <div className="mr-3 h-3 w-3 rounded-full bg-white animate-pulse"></div>
                   {votingResult.results.status === 'APPROVED' || votingResult.results.approved ? '✅ APROVADO' : '❌ REJEITADO'}
                 </div>
               </div>
@@ -1452,17 +1379,19 @@ export function PublicDisplayPanel() {
           </Card>
         )}
 
-        <div className="space-y-6">
+        <div className={`space-y-6 ${
+          isVotingView ? 'lg:h-full lg:min-h-0 lg:space-y-4 lg:overflow-y-auto lg:pr-1' : ''
+        }`}>
           {/* Votação Ativa */}
           {sessionData.currentVoting && (
             <Card className="bg-white/10 backdrop-blur-sm border-white/20">
-              <CardContent className="p-6">
-                <div className="flex items-center mb-4">
-                  <Vote className="h-8 w-8 mr-3 text-red-400" />
-                  <div>
-                    <h3 className="text-xl font-bold text-white">VOTAÇÃO EM ANDAMENTO</h3>
+              <CardContent className="p-4">
+                <div className="mb-3 flex items-center">
+                  <Vote className="mr-2 h-6 w-6 shrink-0 text-red-400" />
+                  <div className="min-w-0">
+                    <h3 className="text-base font-bold text-white">VOTAÇÃO EM ANDAMENTO</h3>
                     <div className="space-y-1">
-                      <p className="opacity-80">{sessionData.currentVoting.title}</p>
+                      <p className="text-sm leading-snug opacity-80">{sessionData.currentVoting.title}</p>
                       {sessionData.currentVoting.type === 'document' && sessionData.currentVoting.documentType && (
                         <div className="flex gap-2">
                           <Badge variant="outline" className="text-xs border-white/30 text-white/70">
@@ -1484,57 +1413,40 @@ export function PublicDisplayPanel() {
                   </div>
                 </div>
 
-                <div className="space-y-4">
-                  {/* Votos SIM */}
-                  <div>
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="text-green-400 font-semibold">FAVORÁVEL</span>
-                      <span className="text-green-400 font-bold">
+                <div className="space-y-3">
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="rounded-lg border border-green-400/30 bg-green-500/15 p-2 text-center">
+                      <div className="text-2xl font-bold leading-none text-green-400">
                         {sessionData.currentVoting.votes.yes}
-                      </span>
+                      </div>
+                      <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-green-300">
+                        Favoráveis
+                      </div>
                     </div>
-                    <Progress 
-                      value={(sessionData.currentVoting.votes.yes / sessionData.currentVoting.totalVoters) * 100}
-                      className="h-3 bg-white/20"
-                    />
-                  </div>
-
-                  {/* Votos NÃO */}
-                  <div>
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="text-red-400 font-semibold">CONTRÁRIO</span>
-                      <span className="text-red-400 font-bold">
+                    <div className="rounded-lg border border-red-400/30 bg-red-500/15 p-2 text-center">
+                      <div className="text-2xl font-bold leading-none text-red-400">
                         {sessionData.currentVoting.votes.no}
-                      </span>
+                      </div>
+                      <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-red-300">
+                        Contrários
+                      </div>
                     </div>
-                    <Progress 
-                      value={(sessionData.currentVoting.votes.no / sessionData.currentVoting.totalVoters) * 100}
-                      className="h-3 bg-white/20"
-                    />
-                  </div>
-
-                  {/* Abstenções */}
-                  <div>
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="text-yellow-400 font-semibold">ABSTENÇÃO</span>
-                      <span className="text-yellow-400 font-bold">
+                    <div className="rounded-lg border border-yellow-400/30 bg-yellow-500/15 p-2 text-center">
+                      <div className="text-2xl font-bold leading-none text-yellow-400">
                         {sessionData.currentVoting.votes.abstention}
-                      </span>
+                      </div>
+                      <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-yellow-300">
+                        Abstenções
+                      </div>
                     </div>
-                    <Progress 
-                      value={(sessionData.currentVoting.votes.abstention / sessionData.currentVoting.totalVoters) * 100}
-                      className="h-3 bg-white/20"
-                    />
                   </div>
 
-                  <div className="text-center pt-4 border-t border-white/20">
-                    <div className="flex items-center justify-center">
-                      <Users className="h-5 w-5 mr-2" />
-                      <span className="font-semibold">
-                        {sessionData.currentVoting.votes.yes + sessionData.currentVoting.votes.no + sessionData.currentVoting.votes.abstention} 
-                        / {sessionData.currentVoting.totalVoters} votaram
-                      </span>
-                    </div>
+                  <div className="flex items-center justify-center gap-2 border-t border-white/20 pt-2 text-sm font-semibold">
+                    <Users className="h-4 w-4" />
+                    <span>
+                      {sessionData.currentVoting.votes.yes + sessionData.currentVoting.votes.no + sessionData.currentVoting.votes.abstention}
+                      / {sessionData.currentVoting.totalVoters} votaram
+                    </span>
                   </div>
                 </div>
               </CardContent>

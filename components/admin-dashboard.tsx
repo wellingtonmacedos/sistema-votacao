@@ -4704,25 +4704,24 @@ export function AdminDashboard() {
                   <div className="space-y-4">
                     {/* Documentos da Ordem do Dia */}
                     {documents.filter(doc => doc.isOrdemDoDia).map((doc) => (
-                      <div key={doc.id} className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between p-4 border rounded-lg bg-red-50">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <h4 className="font-medium">{doc.title}</h4>
-                            <Badge className="bg-red-600">{getDocumentTypeLabel(doc.type)}</Badge>
+                      <div key={doc.id} className="space-y-3 rounded-lg border bg-red-50 p-4">
+                        <div className="min-w-0">
+                          <h4 className="break-words text-base font-semibold leading-snug">{doc.title}</h4>
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            <Badge className="shrink-0 bg-red-600">{getDocumentTypeLabel(doc.type)}</Badge>
+                            {doc.author && (
+                              <p className="text-sm text-gray-600">Autor: {doc.author}</p>
+                            )}
+                            {doc.isApproved !== null && (
+                              <Badge
+                                variant={doc.isApproved ? "default" : "destructive"}
+                              >
+                                {doc.isApproved ? '✓ Aprovado' : '✗ Rejeitado'}
+                              </Badge>
+                            )}
                           </div>
-                          <p className="text-sm text-gray-600">
-                            {doc.author && `Autor: ${doc.author}`}
-                          </p>
-                          {doc.isApproved !== null && (
-                            <Badge 
-                              variant={doc.isApproved ? "default" : "destructive"}
-                              className="mt-2"
-                            >
-                              {doc.isApproved ? '✓ Aprovado' : '✗ Rejeitado'}
-                            </Badge>
-                          )}
                         </div>
-                        <div className="flex flex-wrap gap-2 w-full sm:w-auto sm:justify-end">
+                        <div className="flex flex-wrap items-center gap-2 border-t border-red-200/70 pt-3">
                           <Button 
                             variant="outline" 
                             size="sm"

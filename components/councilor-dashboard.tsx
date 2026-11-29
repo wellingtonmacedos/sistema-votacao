@@ -317,15 +317,23 @@ export function CouncilorDashboard() {
   const activePhaseKey = toPhaseStatusKey(sessionData?.currentPhase || sessionData?.status)
   const activePhaseLabel = getPhaseLabel(sessionData?.currentPhase || sessionData?.status)
 
-  const needsAttendance = Boolean(sessionData?.isAttendanceOpen && !presence?.isPresent)
+  const needsAttendance = Boolean(
+    sessionData &&
+    sessionData.status !== 'CLOSED' &&
+    !presence?.isPresent
+  )
   const needsVote = Boolean(currentVoting?.isActive && !myVote)
   const needsSpeechRequest = Boolean(sessionData?.isSpeechRequestsOpen) && speechRequests.length === 0
   const hasPriorityAction = needsAttendance || needsVote || needsSpeechRequest
 
   const priorityAction = needsAttendance
     ? {
-        title: 'A chamada de presença está aberta para você.',
-        description: 'Registre sua presença antes de continuar acompanhando a sessão.',
+        title: sessionData?.isAttendanceOpen
+          ? 'A chamada de presença está aberta para você.'
+          : 'A chamada foi encerrada, mas sua presença ainda pode ser assinada.',
+        description: sessionData?.isAttendanceOpen
+          ? 'Registre sua presença antes de continuar acompanhando a sessão.'
+          : 'O registro tardio é permitido enquanto a sessão estiver em andamento, inclusive durante votações.',
         buttonLabel: presenceLoading ? 'Registrando...' : 'Assinar Presença',
         onAction: () => handleMarkPresence(),
         disabled: presenceLoading,
@@ -457,8 +465,10 @@ export function CouncilorDashboard() {
         {/* SEÇÃO 2: MARCAÇÃO DE PRESENÇA */}
         {/* ============================================= */}
         <Card className={`mb-6 transition-all duration-300 ${
-          sessionData?.isAttendanceOpen && !presence?.isPresent
+          needsAttendance && sessionData?.isAttendanceOpen
             ? 'border-2 border-orange-400 bg-orange-50 shadow-md animate-pulse'
+            : needsAttendance
+              ? 'border-2 border-amber-300 bg-amber-50 shadow-sm'
             : presence?.isPresent
               ? 'border-2 border-green-400 bg-green-50'
               : 'border border-gray-200'
@@ -467,9 +477,9 @@ export function CouncilorDashboard() {
             <CardTitle className="text-lg flex items-center gap-2">
               <UserCheck className={`h-5 w-5 ${presence?.isPresent ? 'text-green-600' : 'text-gray-600'}`} />
               Registro de Presença
-              {sessionData?.isAttendanceOpen && !presence?.isPresent && (
-                <Badge className="bg-orange-500 text-white animate-pulse">
-                  CHAMADA ABERTA
+              {needsAttendance && (
+                <Badge className={sessionData?.isAttendanceOpen ? 'bg-orange-500 text-white animate-pulse' : 'bg-amber-600 text-white'}>
+                  {sessionData?.isAttendanceOpen ? 'CHAMADA ABERTA' : 'ASSINATURA TARDIA'}
                 </Badge>
               )}
             </CardTitle>
@@ -490,12 +500,16 @@ export function CouncilorDashboard() {
                   </p>
                 </div>
               </div>
-            ) : sessionData?.isAttendanceOpen ? (
+            ) : needsAttendance ? (
               <div className="space-y-4">
-                <Alert className="border-orange-300 bg-orange-100">
-                  <AlertCircle className="h-4 w-4 text-orange-600" />
-                  <AlertDescription className="text-orange-800">
-                    <strong>Atenção!</strong> A chamada está aberta. Registre sua presença agora.
+                <Alert className={sessionData?.isAttendanceOpen ? 'border-orange-300 bg-orange-100' : 'border-amber-300 bg-amber-100'}>
+                  <AlertCircle className={`h-4 w-4 ${sessionData?.isAttendanceOpen ? 'text-orange-600' : 'text-amber-700'}`} />
+                  <AlertDescription className={sessionData?.isAttendanceOpen ? 'text-orange-800' : 'text-amber-900'}>
+                    {sessionData?.isAttendanceOpen ? (
+                      <><strong>Atenção!</strong> A chamada está aberta. Registre sua presença agora.</>
+                    ) : (
+                      <><strong>Chamada fechada.</strong> Você ainda pode assinar presença, inclusive durante uma votação.</>
+                    )}
                   </AlertDescription>
                 </Alert>
                 <Button
@@ -509,7 +523,7 @@ export function CouncilorDashboard() {
                   ) : (
                     <UserCheck className="h-5 w-5 mr-2" />
                   )}
-                  Marcar Presença
+                  {sessionData?.isAttendanceOpen ? 'Marcar Presença' : 'Assinar Presença'}
                 </Button>
               </div>
             ) : (

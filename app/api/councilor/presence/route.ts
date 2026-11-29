@@ -32,10 +32,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Nenhuma sessão ativa encontrada' }, { status: 404 })
     }
 
-    if (!currentSession.isAttendanceOpen) {
-      return NextResponse.json({ error: 'A chamada de presença não está aberta' }, { status: 400 })
-    }
-
     // Verificar se já registrou presença
     const existingAttendance = await prisma.attendance.findUnique({
       where: {
