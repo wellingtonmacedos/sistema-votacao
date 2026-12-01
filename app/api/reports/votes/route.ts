@@ -60,7 +60,19 @@ export async function GET(request: NextRequest) {
 
     await logAudit('VIEW_REPORT', `Votes report for session ${sessionId}`, request);
 
-    return NextResponse.json(sessionData);
+    // Voto secreto: não divulga o vínculo vereador↔voto. Mantém apenas o tipo do
+    // voto (para a contagem total) e remove a identidade do votante.
+    const documents = sessionData.documents.map((doc) =>
+      doc.isSecret
+        ? {
+            ...doc,
+            isSecret: true,
+            votes: doc.votes.map((vote) => ({ id: vote.id, voteType: vote.voteType }))
+          }
+        : { ...doc, isSecret: false }
+    );
+
+    return NextResponse.json({ ...sessionData, documents });
   } catch (error) {
     console.error('Erro ao gerar relatório de votações:', error);
     return NextResponse.json({ error: "Erro interno" }, { status: 500 });

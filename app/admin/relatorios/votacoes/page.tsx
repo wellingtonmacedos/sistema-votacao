@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Search, Download } from "lucide-react";
+import { Search, Download, Lock } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Badge } from "@/components/ui/badge";
@@ -183,19 +183,33 @@ export default function VotesReportPage() {
                     {doc.votes.length > 0 && (
                       <div className="bg-muted/50 p-4 rounded-md">
                         <h4 className="font-semibold mb-2 text-sm">Votos ({doc.votes.length})</h4>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
-                          {doc.votes.map((vote: any) => (
-                            <div key={vote.id} className="flex items-center gap-2">
-                              <Badge variant={
-                                vote.voteType === 'YES' ? 'default' : 
-                                vote.voteType === 'NO' ? 'destructive' : 'secondary'
-                              }>
-                                {vote.voteType === 'YES' ? 'SIM' : vote.voteType === 'NO' ? 'NÃO' : 'ABST'}
-                              </Badge>
-                              <span>{vote.user.fullName}</span>
+                        {doc.isSecret ? (
+                          <>
+                            <div className="flex items-center gap-2 mb-3 text-sm text-muted-foreground">
+                              <Lock className="h-4 w-4" />
+                              Votação secreta — apenas a contagem total é divulgada.
                             </div>
-                          ))}
-                        </div>
+                            <div className="flex flex-wrap gap-3 text-sm">
+                              <Badge>SIM {doc.votes.filter((v: any) => v.voteType === 'YES').length}</Badge>
+                              <Badge variant="destructive">NÃO {doc.votes.filter((v: any) => v.voteType === 'NO').length}</Badge>
+                              <Badge variant="secondary">ABST {doc.votes.filter((v: any) => v.voteType === 'ABSTENTION').length}</Badge>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
+                            {doc.votes.map((vote: any) => (
+                              <div key={vote.id} className="flex items-center gap-2">
+                                <Badge variant={
+                                  vote.voteType === 'YES' ? 'default' : 
+                                  vote.voteType === 'NO' ? 'destructive' : 'secondary'
+                                }>
+                                  {vote.voteType === 'YES' ? 'SIM' : vote.voteType === 'NO' ? 'NÃO' : 'ABST'}
+                                </Badge>
+                                <span>{vote.user.fullName}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>

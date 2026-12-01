@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Progress } from "@/components/ui/progress"
-import { Clock, Users, FileText, Vote, User, BookOpen, Mic, CheckCircle } from "lucide-react"
+import { Clock, Users, FileText, Vote, User, BookOpen, Mic, CheckCircle, Lock } from "lucide-react"
 import { getDisplayName } from "@/lib/utils"
 
 const SHOW_CONSIDERACOES_FINAIS_SPEAKER_CARD: boolean = false
@@ -31,6 +31,7 @@ interface SessionData {
       abstention: number
     }
     totalVoters: number
+    isSecret?: boolean
     isActive: boolean
   }
   timer?: {
@@ -206,7 +207,7 @@ export function PublicDisplayPanel() {
           setSessionData(data)
 
           // Se há votação ativa, buscar votos individuais imediatamente
-          if (data && data.currentVoting && data.currentVoting.isActive) {
+          if (data && data.currentVoting && data.currentVoting.isActive && !data.currentVoting.isSecret) {
             const votesResponse = await fetch(
               `/api/vote?type=${data.currentVoting.type}&itemId=${data.currentVoting.id}`
             )
@@ -360,6 +361,12 @@ export function PublicDisplayPanel() {
   // pelo administrador e ele não deve aparecer como proponente.
   const readingDocumentProponent = readingDocument?.proponent ?? null
   const isVotingView = Boolean(sessionData.currentVoting?.isActive)
+  const isSecretVote = Boolean(sessionData.currentVoting?.isSecret)
+  const totalVotesCast = sessionData.currentVoting
+    ? sessionData.currentVoting.votes.yes +
+      sessionData.currentVoting.votes.no +
+      sessionData.currentVoting.votes.abstention
+    : 0
   const isVotingResultView = Boolean(votingResult && !sessionData.currentVoting?.isActive)
   const isCompactPanelView = isVotingView || isVotingResultView
 
@@ -609,7 +616,7 @@ export function PublicDisplayPanel() {
 
         {/* Tela de Votação - Similar à de Presença */}
         {sessionData.currentVoting && sessionData.currentVoting.isActive && attendanceData && (
-          <Card className="lg:col-span-2 bg-white/10 backdrop-blur-sm border-white/20 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden">
+          <Card className={`${isSecretVote ? 'lg:col-span-3' : 'lg:col-span-2'} bg-white/10 backdrop-blur-sm border-white/20 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden`}>
             <CardContent className="flex flex-col p-4 sm:p-6 lg:h-full lg:min-h-0 lg:p-4">
               <div className="relative mb-3 shrink-0 sm:mb-4">
                 <div className="flex">
@@ -637,6 +644,12 @@ export function PublicDisplayPanel() {
                             MATÉRIA
                           </Badge>
                         )}
+                        {isSecretVote && (
+                          <Badge variant="outline" className="border-indigo-300/40 py-0 text-[10px] text-indigo-200">
+                            <Lock className="mr-1 h-3 w-3" />
+                            VOTO SECRETO
+                          </Badge>
+                        )}
                         {sessionData.currentVoting.author && (
                           <span className="text-[10px] text-white/60">
                             Autor informado: {sessionData.currentVoting.author}
@@ -654,11 +667,47 @@ export function PublicDisplayPanel() {
                 </div>
               </div>
 
-              <ScrollArea className="h-[55vh] min-h-[250px] lg:h-auto lg:min-h-0 lg:flex-1">
-                <div className="grid grid-cols-1 min-[560px]:grid-cols-2 gap-2 p-2">
-                  {attendanceData.attendances
-                    .filter(attendance => attendance.isPresent)
-                    .map((attendance) => {
+              {isSecretVote ? (
+                <div className="flex min-h-[150px] flex-1 flex-col items-center justify-center gap-5 p-4 text-center text-white sm:gap-7">
+                  <div className="grid w-full max-w-4xl grid-cols-3 gap-3 sm:gap-5">
+                    <div className="rounded-xl border border-green-300/30 bg-green-400/10 px-2 py-4 sm:py-6">
+                      <div className="text-3xl font-black tabular-nums text-green-200 sm:text-5xl">
+                        {sessionData.currentVoting.votes.yes}
+                      </div>
+                      <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-green-100 sm:text-sm">
+                        Favoráveis
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-red-300/30 bg-red-400/10 px-2 py-4 sm:py-6">
+                      <div className="text-3xl font-black tabular-nums text-red-200 sm:text-5xl">
+                        {sessionData.currentVoting.votes.no}
+                      </div>
+                      <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-red-100 sm:text-sm">
+                        Contrários
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-yellow-300/30 bg-yellow-400/10 px-2 py-4 sm:py-6">
+                      <div className="text-3xl font-black tabular-nums text-yellow-200 sm:text-5xl">
+                        {sessionData.currentVoting.votes.abstention}
+                      </div>
+                      <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-yellow-100 sm:text-sm">
+                        Abstenções
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm font-semibold text-white/80 sm:text-base">
+                    <Lock className="h-4 w-4 text-indigo-200" />
+                    <span>
+                      {totalVotesCast} de {sessionData.currentVoting.totalVoters} votos registrados
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <ScrollArea className="h-[55vh] min-h-[250px] lg:h-auto lg:min-h-0 lg:flex-1">
+                  <div className="grid grid-cols-1 gap-2 p-2 min-[560px]:grid-cols-2">
+                    {attendanceData.attendances
+                      .filter(attendance => attendance.isPresent)
+                      .map((attendance) => {
                       // Buscar o voto deste vereador
                       const userVote = votingVotes.find(vote => vote.user.id === attendance.user.id)
                       let voteColor = 'from-slate-600/20 via-gray-500/15 to-slate-500/10 border-gray-400/30'
@@ -702,7 +751,7 @@ export function PublicDisplayPanel() {
                           )}
 
                           <div className={`absolute inset-y-0 left-0 z-10 w-1 ${
-                            userVote 
+                            userVote
                               ? userVote.voteType === 'YES' ? 'bg-emerald-400' :
                                 userVote.voteType === 'NO' ? 'bg-red-400' :
                                 'bg-yellow-400'
@@ -787,9 +836,10 @@ export function PublicDisplayPanel() {
                           </div>
                         </div>
                       )
-                    })}
-                </div>
-              </ScrollArea>
+                      })}
+                  </div>
+                </ScrollArea>
+              )}
             </CardContent>
           </Card>
         )}
@@ -1379,11 +1429,11 @@ export function PublicDisplayPanel() {
           </Card>
         )}
 
-        <div className={`space-y-6 ${
+        <div className={`${isSecretVote ? 'hidden' : 'space-y-6'} ${
           isVotingView ? 'lg:h-full lg:min-h-0 lg:space-y-4 lg:overflow-y-auto lg:pr-1' : ''
         }`}>
           {/* Votação Ativa */}
-          {sessionData.currentVoting && (
+          {sessionData.currentVoting && !isSecretVote && (
             <Card className="bg-white/10 backdrop-blur-sm border-white/20">
               <CardContent className="p-4">
                 <div className="mb-3 flex items-center">
@@ -1402,6 +1452,12 @@ export function PublicDisplayPanel() {
                       {sessionData.currentVoting.type === 'matter' && (
                         <Badge variant="outline" className="text-xs border-white/30 text-white/70">
                           MATÉRIA
+                        </Badge>
+                      )}
+                      {sessionData.currentVoting.isSecret && (
+                        <Badge variant="outline" className="border-indigo-300/40 text-xs text-indigo-200">
+                          <Lock className="mr-1 h-3 w-3" />
+                          VOTO SECRETO
                         </Badge>
                       )}
                       {sessionData.currentVoting.proponent && (

@@ -188,6 +188,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Parâmetros obrigatórios: type e itemId' }, { status: 400 })
     }
 
+    const session = await getServerSession(authOptions)
+    const requesterId = session?.user?.id ?? null
+
     if (type === 'matter') {
       // Buscar votos da matéria com informações dos vereadores
       const votes = await prisma.vote.findMany({
@@ -203,10 +206,37 @@ export async function GET(request: NextRequest) {
         }
       })
 
-      return NextResponse.json({ votes })
+      return NextResponse.json({ isSecret: false, votes })
 
     } else if (type === 'document') {
-      // Buscar votos do documento com informações dos vereadores
+      const document = await prisma.document.findUnique({
+        where: { id: itemId },
+        select: { isSecret: true }
+      })
+
+      // Em votação secreta, cada usuário só pode consultar o próprio voto.
+      if (document?.isSecret) {
+        if (!requesterId) {
+          return NextResponse.json({ isSecret: true, votes: [] })
+        }
+
+        const ownVote = await prisma.documentVote.findMany({
+          where: { documentId: itemId, userId: requesterId },
+          include: {
+            user: {
+              select: {
+                id: true,
+                fullName: true,
+                role: true,
+              }
+            }
+          }
+        })
+
+        return NextResponse.json({ isSecret: true, votes: ownVote })
+      }
+
+      // Votos de documentos abertos podem ser exibidos individualmente.
       const votes = await prisma.documentVote.findMany({
         where: { documentId: itemId },
         include: {
@@ -220,7 +250,7 @@ export async function GET(request: NextRequest) {
         }
       })
 
-      return NextResponse.json({ votes })
+      return NextResponse.json({ isSecret: false, votes })
     }
 
     return NextResponse.json({ error: 'Tipo de votação inválido' }, { status: 400 })

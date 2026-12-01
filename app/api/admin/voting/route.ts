@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Acesso negado' }, { status: 403 })
     }
 
-    const { action, type, itemId } = await request.json()
+    const { action, type, itemId, isSecret } = await request.json()
 
     if (action === 'start') {
       if (type === 'matter') {
@@ -82,12 +82,14 @@ export async function POST(request: NextRequest) {
           data: { isVoting: false }
         })
 
-        // Marcar documento como em votação
+        // Marcar documento como em votação (o sigilo é definido no início de cada votação)
+        const secret = Boolean(isSecret)
         const updatedDocument = await prisma.document.update({
           where: { id: itemId },
           data: { 
             isApproved: null,
-            isVoting: true 
+            isVoting: true,
+            isSecret: secret
           }
         })
 
@@ -96,7 +98,11 @@ export async function POST(request: NextRequest) {
           where: { documentId: itemId }
         })
 
-        await logAudit('VOTACAO_INICIADA', `Votação iniciada (documento): ${document.title}`, request)
+        await logAudit(
+          'VOTACAO_INICIADA',
+          `Votação iniciada (documento${secret ? ' - voto secreto' : ''}): ${document.title}`,
+          request
+        )
 
         return NextResponse.json({
           message: 'Votação de documento iniciada com sucesso',
@@ -305,6 +311,7 @@ export async function GET() {
           abstention: 0
         },
         totalVoters: sessionAttendances,
+        isSecret: activeDocumentVoting.isSecret,
         isActive: true
       }
     }

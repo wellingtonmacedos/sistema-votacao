@@ -109,6 +109,23 @@ describe("GET /api/public/current-session", () => {
     });
   });
 
+  it("expõe o sigilo na votação de documento secreto", async () => {
+    prismaMock.matter.findFirst.mockResolvedValue(null);
+    prismaMock.document.findFirst.mockResolvedValue({
+      id: "d1",
+      title: "Projeto Sigiloso",
+      description: null,
+      type: "PROJETO",
+      author: null,
+      isSecret: true,
+      creator: { fullName: "Criador", photoUrl: "/c.png", nickname: null, role: "COUNCILOR" },
+      votes: [{ voteType: "YES" }],
+    });
+    const json = await (await GET()).json();
+    expect(json.currentVoting.isSecret).toBe(true);
+    expect(json.currentVoting.votes).toEqual({ yes: 1, no: 0, abstention: 0 });
+  });
+
   it("usa o criador (vereador/presidente) como proponente quando não há autor", async () => {
     prismaMock.document.findFirst.mockResolvedValue({
       id: "d1",

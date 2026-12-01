@@ -59,6 +59,7 @@ import {
   ExternalLink,
   History as HistoryIcon,
   Layers,
+  Lock,
   Save
 } from "lucide-react"
 import Link from "next/link"
@@ -3172,14 +3173,17 @@ export function AdminDashboard() {
     }
   }
 
-  const handleVoteDocument = async (docId: string) => {
+  const handleVoteDocument = async (docId: string, isSecret = false) => {
     // Confirmar antes de iniciar a votação do documento
-    if (!confirm('Deseja iniciar a votação deste documento? A votação será exibida no painel público.')) {
+    const confirmMessage = isSecret
+      ? 'Deseja iniciar a VOTAÇÃO SECRETA deste documento? O voto de cada vereador NÃO será exibido no painel público nem nos relatórios — apenas a contagem total.'
+      : 'Deseja iniciar a votação deste documento? A votação será exibida no painel público.'
+    if (!confirm(confirmMessage)) {
       return
     }
 
     try {
-      toast.loading('Iniciando votação do documento...', { id: 'doc-voting-start' })
+      toast.loading(isSecret ? '🔒 Iniciando votação secreta...' : 'Iniciando votação do documento...', { id: 'doc-voting-start' })
       
       const response = await fetch('/api/admin/voting', {
         method: 'POST',
@@ -3187,13 +3191,19 @@ export function AdminDashboard() {
         body: JSON.stringify({
           action: 'start',
           type: 'document',
-          itemId: docId
+          itemId: docId,
+          isSecret
         })
       })
 
       if (response.ok) {
         const result = await response.json()
-        toast.success('✅ Votação de documento iniciada! Verifique o painel público.', { id: 'doc-voting-start' })
+        toast.success(
+          isSecret
+            ? '🔒 Votação secreta iniciada! Verifique o painel público.'
+            : '✅ Votação de documento iniciada! Verifique o painel público.',
+          { id: 'doc-voting-start' }
+        )
         await fetchSessionData() // Atualizar dados
       } else {
         const error = await response.json()
@@ -3427,15 +3437,26 @@ export function AdminDashboard() {
             Encerrar Votação
           </Button>
         ) : (
-          <Button
-            size="sm"
-            onClick={() => handleVoteDocument(doc.id)}
-            className="bg-blue-600 hover:bg-blue-700"
-            disabled={doc.isApproved !== null}
-          >
-            <Vote className="h-4 w-4 mr-1" />
-            {doc.isApproved !== null ? 'Votado' : 'Votar'}
-          </Button>
+          <>
+            <Button
+              size="sm"
+              onClick={() => handleVoteDocument(doc.id)}
+              className="bg-blue-600 hover:bg-blue-700"
+              disabled={doc.isApproved !== null}
+            >
+              <Vote className="h-4 w-4 mr-1" />
+              {doc.isApproved !== null ? 'Votado' : 'Votar'}
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => handleVoteDocument(doc.id, true)}
+              className="bg-indigo-600 hover:bg-indigo-700"
+              disabled={doc.isApproved !== null}
+            >
+              <Lock className="h-4 w-4 mr-1" />
+              Voto Secreto
+            </Button>
+          </>
         )}
         {hasOrdemAction && (
           <Button
@@ -4517,14 +4538,24 @@ export function AdminDashboard() {
                             Encerrar Votação
                           </Button>
                         ) : (
-                          <Button 
-                            size="sm"
-                            onClick={() => handleVoteDocument(doc.id)}
-                            className="bg-blue-600 hover:bg-blue-700"
-                          >
-                            <Vote className="h-4 w-4 mr-1" />
-                            Votar
-                          </Button>
+                          <>
+                            <Button 
+                              size="sm"
+                              onClick={() => handleVoteDocument(doc.id)}
+                              className="bg-blue-600 hover:bg-blue-700"
+                            >
+                              <Vote className="h-4 w-4 mr-1" />
+                              Votar
+                            </Button>
+                            <Button 
+                              size="sm"
+                              onClick={() => handleVoteDocument(doc.id, true)}
+                              className="bg-indigo-600 hover:bg-indigo-700"
+                            >
+                              <Lock className="h-4 w-4 mr-1" />
+                              Voto Secreto
+                            </Button>
+                          </>
                         )}
                         <Button 
                           size="sm"
@@ -4632,15 +4663,26 @@ export function AdminDashboard() {
                             Encerrar Votação
                           </Button>
                         ) : (
-                          <Button
-                            size="sm"
-                            onClick={() => handleVoteDocument(doc.id)}
-                            className="bg-blue-600 hover:bg-blue-700"
-                            disabled={doc.isApproved !== null}
-                          >
-                            <Vote className="h-4 w-4 mr-1" />
-                            {doc.isApproved !== null ? 'Votado' : 'Votar'}
-                          </Button>
+                          <>
+                            <Button
+                              size="sm"
+                              onClick={() => handleVoteDocument(doc.id)}
+                              className="bg-blue-600 hover:bg-blue-700"
+                              disabled={doc.isApproved !== null}
+                            >
+                              <Vote className="h-4 w-4 mr-1" />
+                              {doc.isApproved !== null ? 'Votado' : 'Votar'}
+                            </Button>
+                            <Button
+                              size="sm"
+                              onClick={() => handleVoteDocument(doc.id, true)}
+                              className="bg-indigo-600 hover:bg-indigo-700"
+                              disabled={doc.isApproved !== null}
+                            >
+                              <Lock className="h-4 w-4 mr-1" />
+                              Voto Secreto
+                            </Button>
+                          </>
                         )}
                         <Button 
                           size="sm"
@@ -4769,15 +4811,26 @@ export function AdminDashboard() {
                               Encerrar Votação
                             </Button>
                           ) : (
-                            <Button 
-                              size="sm"
-                              onClick={() => handleVoteDocument(doc.id)}
-                              className="bg-red-600 hover:bg-red-700"
-                              disabled={doc.isApproved !== null}
-                            >
-                              <Vote className="h-4 w-4 mr-1" />
-                              {doc.isApproved !== null ? 'Votado' : 'Votar'}
-                            </Button>
+                            <>
+                              <Button 
+                                size="sm"
+                                onClick={() => handleVoteDocument(doc.id)}
+                                className="bg-red-600 hover:bg-red-700"
+                                disabled={doc.isApproved !== null}
+                              >
+                                <Vote className="h-4 w-4 mr-1" />
+                                {doc.isApproved !== null ? 'Votado' : 'Votar'}
+                              </Button>
+                              <Button 
+                                size="sm"
+                                onClick={() => handleVoteDocument(doc.id, true)}
+                                className="bg-indigo-600 hover:bg-indigo-700"
+                                disabled={doc.isApproved !== null}
+                              >
+                                <Lock className="h-4 w-4 mr-1" />
+                                Voto Secreto
+                              </Button>
+                            </>
                           )}
                           <Button 
                             variant="outline"

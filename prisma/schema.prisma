@@ -234,6 +234,7 @@ model Document {
   // Controle de fluxo
   isBeingRead Boolean @default(false) // Se está sendo lido no momento
   isVoting    Boolean @default(false) // Se está em votação no momento
+  isSecret    Boolean @default(false) // Se a votação é secreta (não divulga o voto individual de cada vereador)
   isOrdemDoDia Boolean @default(false) // Se foi movido para a Ordem do Dia
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt

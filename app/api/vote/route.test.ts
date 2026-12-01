@@ -172,19 +172,44 @@ describe("GET /api/vote", () => {
     prismaMock.vote.findMany.mockResolvedValue([{ id: "v1" }]);
     const res = await GET(getReq("type=matter&itemId=m1"));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ votes: [{ id: "v1" }] });
+    expect(await res.json()).toEqual({ isSecret: false, votes: [{ id: "v1" }] });
     expect(prismaMock.vote.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { matterId: "m1" } })
     );
   });
 
-  it("retorna os votos de um documento", async () => {
+  it("retorna os votos de um documento aberto", async () => {
+    prismaMock.document.findUnique.mockResolvedValue({ isSecret: false });
     prismaMock.documentVote.findMany.mockResolvedValue([{ id: "dv1" }]);
     const res = await GET(getReq("type=document&itemId=d1"));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ votes: [{ id: "dv1" }] });
+    expect(await res.json()).toEqual({ isSecret: false, votes: [{ id: "dv1" }] });
     expect(prismaMock.documentVote.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { documentId: "d1" } })
     );
+  });
+
+  it("retorna apenas o próprio voto em documento secreto", async () => {
+    prismaMock.document.findUnique.mockResolvedValue({ isSecret: true });
+    prismaMock.documentVote.findMany.mockResolvedValue([
+      { id: "dv1", userId: "u1", voteType: "YES" },
+    ]);
+    const res = await GET(getReq("type=document&itemId=d1"));
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.isSecret).toBe(true);
+    expect(json.votes).toEqual([{ id: "dv1", userId: "u1", voteType: "YES" }]);
+    expect(prismaMock.documentVote.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { documentId: "d1", userId: "u1" } })
+    );
+  });
+
+  it("não revela quem votou em documento secreto para visitante público", async () => {
+    getServerSessionMock.mockResolvedValue(null);
+    prismaMock.document.findUnique.mockResolvedValue({ isSecret: true });
+    const res = await GET(getReq("type=document&itemId=d1"));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ isSecret: true, votes: [] });
+    expect(prismaMock.documentVote.findMany).not.toHaveBeenCalled();
   });
 });

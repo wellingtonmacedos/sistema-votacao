@@ -203,6 +203,7 @@ export async function GET() {
             abstention: abstentionVotes
           },
           totalVoters,
+          isSecret: votingDocument.isSecret,
           isActive: true
         }
       }

@@ -54,4 +54,46 @@ describe("GET /api/reports/votes", () => {
     expect(await res.json()).toEqual({ id: "s1", matters: [], documents: [] });
     expect(logAuditMock).toHaveBeenCalledWith("VIEW_REPORT", expect.stringContaining("s1"), expect.anything());
   });
+
+  it("oculta a identidade dos votos em documentos secretos", async () => {
+    prismaMock.votingSession.findUnique.mockResolvedValue({
+      id: "s1",
+      matters: [],
+      documents: [
+        {
+          id: "d1",
+          isSecret: true,
+          votes: [
+            { id: "dv1", voteType: "YES", user: { fullName: "Ana", party: "X" } },
+            { id: "dv2", voteType: "NO", user: { fullName: "Bruno", party: "Y" } },
+          ],
+        },
+      ],
+    });
+    const res = await GET(req("sessionId=s1"));
+    const json = await res.json();
+    expect(json.documents[0].isSecret).toBe(true);
+    expect(json.documents[0].votes).toEqual([
+      { id: "dv1", voteType: "YES" },
+      { id: "dv2", voteType: "NO" },
+    ]);
+  });
+
+  it("mantém os votos individuais em documentos não secretos", async () => {
+    prismaMock.votingSession.findUnique.mockResolvedValue({
+      id: "s1",
+      matters: [],
+      documents: [
+        {
+          id: "d2",
+          isSecret: false,
+          votes: [{ id: "dv3", voteType: "YES", user: { fullName: "Ana", party: "X" } }],
+        },
+      ],
+    });
+    const res = await GET(req("sessionId=s1"));
+    const json = await res.json();
+    expect(json.documents[0].isSecret).toBe(false);
+    expect(json.documents[0].votes[0].user.fullName).toBe("Ana");
+  });
 });
