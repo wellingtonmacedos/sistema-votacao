@@ -15,6 +15,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Switch } from "@/components/ui/switch"
+import { Skeleton } from "@/components/ui/skeleton"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from "@/components/ui/alert-dialog"
 import { toast } from "react-hot-toast"
 import { 
   Users, 
@@ -60,7 +72,10 @@ import {
   History as HistoryIcon,
   Layers,
   Lock,
-  Save
+  Save,
+  Search,
+  Sparkles,
+  Info
 } from "lucide-react"
 import Link from "next/link"
 import { toPhaseStatusKey } from "@/lib/phase-utils"
@@ -956,7 +971,14 @@ function DocumentTypesTab() {
   const [documentTypes, setDocumentTypes] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
   const [editingDocumentType, setEditingDocumentType] = useState<any>(null)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
+  const [deleteTarget, setDeleteTarget] = useState<any>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [valueManuallyEdited, setValueManuallyEdited] = useState(false)
+  const [formError, setFormError] = useState('')
   const [formData, setFormData] = useState<{
     label: string
     value: string
@@ -982,13 +1004,26 @@ function DocumentTypesTab() {
       }
     } catch (error) {
       console.error('Erro ao carregar tipos de documento:', error)
+      toast.error('Erro ao carregar tipos de documento')
     } finally {
       setIsLoading(false)
     }
   }
 
+  // Gera o código interno a partir do nome exibido (ex.: "Ofício" -> "OFICIO")
+  const slugifyValue = (text: string) =>
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9_]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 60)
+
   const resetForm = () => {
     setEditingDocumentType(null)
+    setValueManuallyEdited(false)
+    setFormError('')
     setFormData({
       label: '',
       value: '',
@@ -997,16 +1032,51 @@ function DocumentTypesTab() {
     })
   }
 
+  const activeCount = documentTypes.filter((item) => item.isActive).length
+  const inactiveCount = documentTypes.length - activeCount
+
+  const filteredDocumentTypes = documentTypes.filter((item) => {
+    const matchesStatus =
+      statusFilter === 'all' ||
+      (statusFilter === 'active' ? item.isActive : !item.isActive)
+    const term = searchTerm.trim().toLowerCase()
+    const matchesTerm =
+      term.length === 0 ||
+      item.label.toLowerCase().includes(term) ||
+      item.value.toLowerCase().includes(term)
+    return matchesStatus && matchesTerm
+  })
+
   const handleSubmit = async () => {
-    if (!formData.label.trim() || !formData.value.trim()) {
-      toast.error('Informe o nome e o código do tipo')
+    const label = formData.label.trim()
+    const value = formData.value.trim()
+
+    if (!label) {
+      setFormError('Informe o nome de exibição do tipo.')
+      return
+    }
+    if (!value) {
+      setFormError('Informe o código interno do tipo.')
+      return
+    }
+    if (!/^[A-Z0-9_]+$/.test(value)) {
+      setFormError('O código deve conter apenas letras maiúsculas, números e underscore.')
+      return
+    }
+    const duplicated = documentTypes.some(
+      (item) => item.value === value && item.id !== editingDocumentType?.id
+    )
+    if (duplicated) {
+      setFormError('Já existe um tipo com esse código.')
       return
     }
 
+    setFormError('')
+    setIsSaving(true)
     try {
       const body = editingDocumentType
-        ? { id: editingDocumentType.id, ...formData }
-        : formData
+        ? { id: editingDocumentType.id, ...formData, label, value }
+        : { ...formData, label, value }
 
       const response = await fetch('/api/admin/document-types', {
         method: editingDocumentType ? 'PATCH' : 'POST',
@@ -1021,15 +1091,22 @@ function DocumentTypesTab() {
         fetchDocumentTypes()
       } else {
         const error = await response.json()
-        toast.error(error.error || 'Erro ao salvar tipo')
+        const message = error.error || 'Erro ao salvar tipo'
+        setFormError(message)
+        toast.error(message)
       }
     } catch (error) {
+      setFormError('Erro ao salvar tipo')
       toast.error('Erro ao salvar tipo')
+    } finally {
+      setIsSaving(false)
     }
   }
 
   const handleEdit = (documentType: any) => {
     setEditingDocumentType(documentType)
+    setValueManuallyEdited(true)
+    setFormError('')
     setFormData({
       label: documentType.label,
       value: documentType.value,
@@ -1039,16 +1116,18 @@ function DocumentTypesTab() {
     setIsDialogOpen(true)
   }
 
-  const handleDelete = async (documentType: any) => {
-    if (!confirm(`Tem certeza que deseja excluir o tipo "${documentType.label}"?`)) return
+  const confirmDelete = async () => {
+    if (!deleteTarget) return
 
+    setIsDeleting(true)
     try {
-      const response = await fetch(`/api/admin/document-types?id=${documentType.id}`, {
+      const response = await fetch(`/api/admin/document-types?id=${deleteTarget.id}`, {
         method: 'DELETE'
       })
 
       if (response.ok) {
         toast.success('Tipo excluído!')
+        setDeleteTarget(null)
         fetchDocumentTypes()
       } else {
         const error = await response.json()
@@ -1056,6 +1135,8 @@ function DocumentTypesTab() {
       }
     } catch (error) {
       toast.error('Erro ao excluir tipo')
+    } finally {
+      setIsDeleting(false)
     }
   }
 
@@ -1105,13 +1186,20 @@ function DocumentTypesTab() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-3">
-          <CardTitle className="flex items-center gap-2">
-            <Briefcase className="h-5 w-5 text-sky-600" />
-            Cadastro Global de Tipos de Documento
-          </CardTitle>
+    <Card className="border-sky-100 shadow-sm">
+      <CardHeader className="pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-sky-100 p-2.5">
+              <Briefcase className="h-5 w-5 text-sky-600" />
+            </div>
+            <div>
+              <CardTitle className="text-lg">Tipos de Documento</CardTitle>
+              <p className="text-xs text-gray-500">
+                Cadastro global usado no registro de documentos em todas as etapas da sessão.
+              </p>
+            </div>
+          </div>
           <Dialog open={isDialogOpen} onOpenChange={(open) => {
             setIsDialogOpen(open)
             if (!open) {
@@ -1124,48 +1212,114 @@ function DocumentTypesTab() {
                 Novo Tipo
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="sm:max-w-lg">
               <DialogHeader>
-                <DialogTitle>{editingDocumentType ? 'Editar Tipo de Documento' : 'Criar Tipo de Documento'}</DialogTitle>
+                <DialogTitle className="flex items-center gap-2">
+                  <Briefcase className="h-5 w-5 text-sky-600" />
+                  {editingDocumentType ? 'Editar Tipo de Documento' : 'Novo Tipo de Documento'}
+                </DialogTitle>
               </DialogHeader>
-              <div className="space-y-4">
-                <div>
-                  <label className="text-sm font-medium block mb-1">Nome de Exibição *</label>
+              <div className="space-y-5">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Nome de exibição *</label>
                   <Input
                     value={formData.label}
-                    onChange={(e) => setFormData({ ...formData, label: e.target.value })}
+                    maxLength={100}
+                    onChange={(e) => {
+                      const label = e.target.value
+                      setFormError('')
+                      setFormData((prev) => ({
+                        ...prev,
+                        label,
+                        value: valueManuallyEdited ? prev.value : slugifyValue(label)
+                      }))
+                    }}
                     placeholder="Ex: Requerimento, Ata Anterior, Ofício"
                   />
                 </div>
-                <div>
-                  <label className="text-sm font-medium block mb-1">Código Interno *</label>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-sm font-medium">Código interno *</label>
+                    <button
+                      type="button"
+                      disabled={!formData.label}
+                      onClick={() => setFormData((prev) => ({ ...prev, value: slugifyValue(prev.label) }))}
+                      className="flex items-center gap-1 text-xs font-medium text-sky-600 hover:text-sky-700 disabled:cursor-not-allowed disabled:text-gray-300"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      Gerar do nome
+                    </button>
+                  </div>
                   <Input
                     value={formData.value}
-                    onChange={(e) => setFormData({
-                      ...formData,
-                      value: e.target.value.toUpperCase().replace(/\s+/g, '_')
-                    })}
+                    maxLength={60}
+                    onChange={(e) => {
+                      setValueManuallyEdited(true)
+                      setFormError('')
+                      setFormData({
+                        ...formData,
+                        value: e.target.value.toUpperCase().replace(/\s+/g, '_')
+                      })
+                    }}
                     placeholder="Ex: REQUERIMENTO"
                   />
-                  <p className="mt-1 text-xs text-gray-500">
-                    Use letras maiúsculas, números e underscore. Esse código é salvo no documento.
+                  <p className="text-xs text-gray-500">
+                    Identificador salvo no documento. Use letras maiúsculas, números e underscore.
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="documentTypeActive"
-                    checked={formData.isActive}
-                    onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-                    className="w-4 h-4"
-                  />
-                  <label htmlFor="documentTypeActive" className="text-sm">Tipo ativo no cadastro de documentos</label>
+
+                <div className="rounded-lg border border-dashed bg-gray-50/60 p-3">
+                  <p className="mb-2 text-xs font-medium text-gray-500">Prévia do tipo</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="font-semibold text-gray-800">
+                      {formData.label.trim() || 'Nome do tipo'}
+                    </h4>
+                    <Badge variant="outline" className="font-mono text-[11px]">
+                      {formData.value || 'CODIGO'}
+                    </Badge>
+                    {!formData.isActive && (
+                      <Badge variant="outline" className="text-gray-500">Inativo</Badge>
+                    )}
+                  </div>
                 </div>
-                <div className="flex justify-end gap-2 pt-2">
-                  <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Cancelar</Button>
-                  <Button onClick={handleSubmit} className="bg-sky-600 hover:bg-sky-700">
-                    <Save className="h-4 w-4 mr-2" />
-                    {editingDocumentType ? 'Salvar' : 'Criar'}
+
+                <div className="flex items-center justify-between rounded-lg border p-3">
+                  <div className="pr-4">
+                    <p className="text-sm font-medium">Disponível no cadastro de documentos</p>
+                    <p className="text-xs text-gray-500">
+                      {formData.isActive
+                        ? 'O tipo aparecerá para seleção.'
+                        : 'O tipo ficará oculto, sem afetar documentos já criados.'}
+                    </p>
+                  </div>
+                  <Switch
+                    checked={formData.isActive}
+                    onCheckedChange={(checked) => setFormData({ ...formData, isActive: checked })}
+                  />
+                </div>
+
+                {formError && (
+                  <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                    <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{formError}</span>
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-2 pt-1">
+                  <Button variant="outline" onClick={() => setIsDialogOpen(false)} disabled={isSaving}>
+                    Cancelar
+                  </Button>
+                  <Button
+                    onClick={handleSubmit}
+                    disabled={isSaving}
+                    className="bg-sky-600 hover:bg-sky-700"
+                  >
+                    {isSaving ? (
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    ) : (
+                      <Save className="h-4 w-4 mr-2" />
+                    )}
+                    {editingDocumentType ? 'Salvar alterações' : 'Criar tipo'}
                   </Button>
                 </div>
               </div>
@@ -1173,79 +1327,203 @@ function DocumentTypesTab() {
           </Dialog>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="outline" className="border-gray-200 bg-white text-gray-600">
+            {documentTypes.length} {documentTypes.length === 1 ? 'tipo' : 'tipos'}
+          </Badge>
+          <Badge variant="outline" className="border-green-200 bg-green-50 text-green-700">
+            <CheckCircle className="h-3 w-3 mr-1" />
+            {activeCount} {activeCount === 1 ? 'ativo' : 'ativos'}
+          </Badge>
+          {inactiveCount > 0 && (
+            <Badge variant="outline" className="border-gray-200 bg-gray-50 text-gray-500">
+              {inactiveCount} {inactiveCount === 1 ? 'inativo' : 'inativos'}
+            </Badge>
+          )}
+        </div>
+
+        {documentTypes.length > 0 && (
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <Input
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Buscar por nome ou código..."
+                className="pl-9"
+              />
+            </div>
+            <div className="inline-flex rounded-lg border bg-white p-1">
+              {([
+                { id: 'all', label: 'Todos' },
+                { id: 'active', label: 'Ativos' },
+                { id: 'inactive', label: 'Inativos' }
+              ] as const).map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setStatusFilter(option.id)}
+                  className={cn(
+                    'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                    statusFilter === option.id
+                      ? 'bg-sky-600 text-white'
+                      : 'text-gray-600 hover:bg-gray-100'
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {isLoading ? (
-          <div className="py-8 text-center">Carregando...</div>
+          <div className="space-y-2">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-16 w-full rounded-lg" />
+            ))}
+          </div>
+        ) : documentTypes.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed py-12 text-center">
+            <div className="rounded-full bg-sky-50 p-3">
+              <Briefcase className="h-6 w-6 text-sky-500" />
+            </div>
+            <div>
+              <p className="font-medium text-gray-700">Nenhum tipo de documento cadastrado</p>
+              <p className="text-sm text-gray-500">Crie o primeiro tipo para usá-lo nos documentos.</p>
+            </div>
+            <Button
+              onClick={() => {
+                resetForm()
+                setIsDialogOpen(true)
+              }}
+              className="bg-sky-600 hover:bg-sky-700"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Novo Tipo
+            </Button>
+          </div>
+        ) : filteredDocumentTypes.length === 0 ? (
+          <div className="rounded-lg border border-dashed py-10 text-center text-sm text-gray-500">
+            Nenhum tipo encontrado para “{searchTerm}”.
+          </div>
         ) : (
-          <div className="space-y-6">
-            <p className="text-sm text-gray-500">
-              Os tipos cadastrados aqui ficam disponíveis no cadastro de documentos em qualquer etapa da sessão.
-            </p>
-            {documentTypes.length === 0 ? (
-              <div className="rounded-lg border border-dashed p-4 text-sm text-gray-500">
-                Nenhum tipo de documento cadastrado.
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {documentTypes.map((item, index) => (
-                  <div
-                    key={item.id}
-                    className={`flex items-center justify-between rounded-lg border p-4 ${item.isActive ? 'bg-white' : 'bg-gray-50 opacity-70'}`}
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-semibold">{item.label}</h4>
-                        <Badge variant="outline">{item.value}</Badge>
+          <div className="space-y-2">
+            {filteredDocumentTypes.map((item) => {
+              const fullIndex = documentTypes.findIndex((type) => type.id === item.id)
+              return (
+                <div
+                  key={item.id}
+                  className={cn(
+                    'flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3.5 transition-colors',
+                    item.isActive
+                      ? 'bg-white hover:border-sky-200 hover:bg-sky-50/40'
+                      : 'bg-gray-50 opacity-75'
+                  )}
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div
+                      className={cn(
+                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-semibold',
+                        item.isActive ? 'bg-sky-100 text-sky-700' : 'bg-gray-200 text-gray-500'
+                      )}
+                    >
+                      {item.label.slice(0, 1).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h4 className="truncate font-semibold text-gray-800">{item.label}</h4>
+                        <Badge variant="outline" className="font-mono text-[11px]">{item.value}</Badge>
                         {!item.isActive && (
                           <Badge variant="outline" className="text-gray-500">Inativo</Badge>
                         )}
                       </div>
-                      <p className="text-xs text-gray-500">Ordem: {item.orderIndex}</p>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleReorder(item, 'up')}
-                        disabled={index === 0}
-                      >
-                        <ChevronUp className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleReorder(item, 'down')}
-                        disabled={index === documentTypes.length - 1}
-                      >
-                        <ChevronDown className="h-4 w-4" />
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={() => handleEdit(item)}>
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleToggleActive(item)}
-                        className={item.isActive ? 'text-orange-500' : 'text-green-600'}
-                      >
-                        {item.isActive ? 'Desativar' : 'Ativar'}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleDelete(item)}
-                        className="text-red-600 hover:bg-red-50"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <p className="text-xs text-gray-400">
+                        Posição {fullIndex + 1} de {documentTypes.length}
+                      </p>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
+                  <div className="flex items-center gap-1">
+                    <Switch
+                      checked={item.isActive}
+                      onCheckedChange={() => handleToggleActive(item)}
+                      aria-label={item.isActive ? 'Desativar tipo' : 'Ativar tipo'}
+                    />
+                    <div className="mx-1 h-6 w-px bg-gray-200" />
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleReorder(item, 'up')}
+                      disabled={fullIndex === 0}
+                      title="Mover para cima"
+                    >
+                      <ChevronUp className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleReorder(item, 'down')}
+                      disabled={fullIndex === documentTypes.length - 1}
+                      title="Mover para baixo"
+                    >
+                      <ChevronDown className="h-4 w-4" />
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => handleEdit(item)}>
+                      <Edit className="h-4 w-4 mr-1" />
+                      Editar
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setDeleteTarget(item)}
+                      className="text-red-600 hover:bg-red-50"
+                      title="Excluir tipo"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              )
+            })}
           </div>
         )}
       </CardContent>
+
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir tipo de documento?</AlertDialogTitle>
+            <AlertDialogDescription>
+              O tipo <strong>{deleteTarget?.label}</strong> ({deleteTarget?.value}) será removido
+              permanentemente. Documentos já criados com esse código não são afetados.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(event) => {
+                event.preventDefault()
+                confirmDelete()
+              }}
+              disabled={isDeleting}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {isDeleting ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Trash2 className="h-4 w-4 mr-2" />
+              )}
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   )
 }
