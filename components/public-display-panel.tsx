@@ -362,6 +362,18 @@ export function PublicDisplayPanel() {
   const readingDocumentProponent = readingDocument?.proponent ?? null
   const isVotingView = Boolean(sessionData.currentVoting?.isActive)
   const isSecretVote = Boolean(sessionData.currentVoting?.isSecret)
+  const hasAttendanceSidebar = Boolean(
+    attendanceData?.isAttendanceOpen &&
+    (sessionData.currentVoting?.isActive ||
+      readingDocument ||
+      sessionData.status === 'CONSIDERACOES_FINAIS' ||
+      consideracoesFinais.some((request) => request.isSpeaking) ||
+      tribunaLivre.some((request) => request.isSpeaking))
+  )
+  const hasSidebarContent = !isSecretVote && Boolean(
+    sessionData.currentVoting || sessionData.timer?.isActive || hasAttendanceSidebar
+  )
+  const mainContentSpan = hasSidebarContent ? 'lg:col-span-2' : 'lg:col-span-3'
   const totalVotesCast = sessionData.currentVoting
     ? sessionData.currentVoting.votes.yes +
       sessionData.currentVoting.votes.no +
@@ -393,39 +405,57 @@ export function PublicDisplayPanel() {
     }`}>
       {/* Header */}
       <header className={`shrink-0 bg-black/30 backdrop-blur-sm border-b border-white/20 ${
-        isCompactPanelView ? 'px-4 py-3 sm:px-6' : 'p-6'
+        isCompactPanelView
+          ? 'px-4 py-3 sm:px-6 2xl:px-10 2xl:py-5 min-[1920px]:px-14 min-[1920px]:py-6'
+          : 'p-6 2xl:px-10 2xl:py-7 min-[1920px]:px-14 min-[1920px]:py-9'
       }`}>
         <div className="flex justify-between items-center">
           <div>
-            <h1 className={`font-bold ${isCompactPanelView ? 'mb-1 text-2xl sm:text-3xl' : 'mb-2 text-4xl'}`}>
+            <h1 className={`font-bold ${
+              isCompactPanelView
+                ? 'mb-1 text-2xl sm:text-3xl 2xl:text-4xl min-[1920px]:text-5xl'
+                : 'mb-2 text-4xl 2xl:text-5xl min-[1920px]:text-6xl'
+            }`}>
               CÂMARA DE VEREADORES
             </h1>
-            <p className={`${isCompactPanelView ? 'text-sm sm:text-base' : 'text-xl'} opacity-90`}>
+            <p className={`${
+              isCompactPanelView
+                ? 'text-sm sm:text-base 2xl:text-xl min-[1920px]:text-2xl'
+                : 'text-xl 2xl:text-2xl min-[1920px]:text-3xl'
+            } opacity-90`}>
               {sessionData.title} - {new Date(sessionData.date).toLocaleDateString('pt-BR')}
             </p>
           </div>
           <div className="text-right">
-            <div className={`font-mono font-bold ${isCompactPanelView ? 'mb-1 text-xl sm:text-2xl' : 'mb-2 text-3xl'}`}>
+            <div className={`font-mono font-bold ${
+              isCompactPanelView
+                ? 'mb-1 text-xl sm:text-2xl 2xl:text-3xl min-[1920px]:text-4xl'
+                : 'mb-2 text-3xl 2xl:text-4xl min-[1920px]:text-5xl'
+            }`}>
               {currentTime.toLocaleTimeString('pt-BR')}
             </div>
             <div className="flex items-center gap-3">
-              <Badge className={`${isCompactPanelView ? 'px-3 py-1 text-sm' : 'px-4 py-2 text-lg'} ${statusInfo.color} text-white border-0`}>
+              <Badge className={`${
+                isCompactPanelView
+                  ? 'px-3 py-1 text-sm 2xl:px-5 2xl:py-2 2xl:text-lg'
+                  : 'px-4 py-2 text-lg 2xl:px-6 2xl:py-3 2xl:text-xl min-[1920px]:text-2xl'
+              } ${statusInfo.color} text-white border-0`}>
                 {statusInfo.label}
               </Badge>
               
               {/* Indicador de atualização em tempo real */}
-              <div className="flex items-center gap-2 bg-black/20 backdrop-blur-sm rounded-lg px-3 py-2">
-                <div className={`w-2 h-2 rounded-full transition-all duration-300 ${
+              <div className="flex items-center gap-2 bg-black/20 backdrop-blur-sm rounded-lg px-3 py-2 2xl:gap-3 2xl:px-4 2xl:py-3">
+                <div className={`h-2 w-2 rounded-full transition-all duration-300 2xl:h-3 2xl:w-3 ${
                   isUpdating ? 'bg-green-400 animate-pulse' : 'bg-green-500'
                 }`}></div>
-                <span className="text-xs text-white/80 font-medium">
+                <span className="text-xs text-white/80 font-medium 2xl:text-base min-[1920px]:text-lg">
                   {isUpdating ? 'ATUALIZANDO' : 'AO VIVO'}
                 </span>
               </div>
             </div>
             
             {/* Timestamp da última atualização */}
-            <div className="mt-1 text-xs text-white/60">
+            <div className="mt-1 text-xs text-white/60 2xl:text-sm min-[1920px]:text-base">
               Última atualização: {lastUpdateTime.toLocaleTimeString('pt-BR')}
             </div>
           </div>
@@ -436,9 +466,9 @@ export function PublicDisplayPanel() {
         isVotingView
           ? 'lg:grid-rows-1 lg:min-h-0 lg:flex-1 lg:overflow-hidden'
           : isVotingResultView
-            ? 'min-h-[calc(100vh-140px)]'
-          : 'h-[calc(100vh-140px)]'
-      }`}>
+            ? 'min-h-[calc(100vh-140px)] min-[1536px]:min-h-[calc(100vh-180px)] min-[1920px]:min-h-[calc(100vh-210px)]'
+          : 'h-[calc(100vh-140px)] min-[1536px]:h-[calc(100vh-180px)] min-[1920px]:h-[calc(100vh-210px)]'
+      } 2xl:gap-8 2xl:p-8 min-[1920px]:gap-10 min-[1920px]:p-10`}>
         {/* Lista de Presença - Quando a chamada estiver aberta E não houver outro conteúdo prioritário */}
         {attendanceData && attendanceData.isAttendanceOpen && 
          !((sessionData.currentVoting && sessionData.currentVoting.isActive) || 
@@ -446,20 +476,20 @@ export function PublicDisplayPanel() {
            (sessionData.status === 'CONSIDERACOES_FINAIS') || 
            consideracoesFinais.some(r => r.isSpeaking) || 
            tribunaLivre.some(r => r.isSpeaking)) && (
-          <Card className="bg-white/10 backdrop-blur-sm border-white/20 lg:col-span-2 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden">
+          <Card className={`bg-white/10 backdrop-blur-sm border-white/20 ${mainContentSpan} lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden`}>
             <CardContent className="h-full px-3 pb-3 pt-2 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
               {/* Header compacto */}
               <div className="relative mb-2 shrink-0">
                 <div className="flex items-center justify-between gap-4">
                   {/* Título */}
                   <div className="flex items-center">
-                    <Users className="mr-1.5 h-5 w-5 text-emerald-400" />
-                    <h3 className="text-lg font-bold text-white">CHAMADA DE PRESENÇA</h3>
+                    <Users className="mr-1.5 h-5 w-5 text-emerald-400 2xl:h-7 2xl:w-7" />
+                    <h3 className="text-lg font-bold text-white 2xl:text-2xl min-[1920px]:text-3xl">CHAMADA DE PRESENÇA</h3>
                   </div>
                   
                   {/* Status do quórum compacto */}
                   <div className="flex items-center gap-2">
-                    <div className={`inline-flex items-center rounded-full px-2.5 py-1 font-bold text-xs text-white shadow-lg ${
+                    <div className={`inline-flex items-center rounded-full px-2.5 py-1 font-bold text-xs text-white shadow-lg 2xl:px-4 2xl:py-2 2xl:text-base min-[1920px]:text-lg ${
                       attendanceData.hasQuorum 
                         ? 'bg-gradient-to-r from-emerald-500 to-green-600' 
                         : 'bg-gradient-to-r from-red-500 to-rose-600'
@@ -471,16 +501,16 @@ export function PublicDisplayPanel() {
                     </div>
                     
                     {/* Contador */}
-                    <div className="rounded-lg border border-white/20 bg-white/10 px-2.5 py-1">
-                      <span className="text-base font-bold text-white">{attendanceData.presentCount}</span>
-                      <span className="text-sm text-white/70"> / {attendanceData.totalCount}</span>
+                    <div className="rounded-lg border border-white/20 bg-white/10 px-2.5 py-1 2xl:px-4 2xl:py-2">
+                      <span className="text-base font-bold text-white 2xl:text-xl min-[1920px]:text-2xl">{attendanceData.presentCount}</span>
+                      <span className="text-sm text-white/70 2xl:text-lg"> / {attendanceData.totalCount}</span>
                     </div>
                   </div>
                 </div>
                 
                 {/* Barra de progresso compacta */}
-                <div className="mt-1.5">
-                  <div className="h-1.5 overflow-hidden rounded-full bg-white/20">
+                <div className="mt-1.5 2xl:mt-3">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-white/20 2xl:h-2.5">
                     <div 
                       className={`h-full rounded-full transition-all duration-500 ${
                         attendanceData.hasQuorum 
@@ -497,7 +527,7 @@ export function PublicDisplayPanel() {
 
               {/* Grid horizontal inspirado nos cards da votação */}
               <ScrollArea className="h-[calc(100vh-300px)] min-h-[220px] lg:h-auto lg:min-h-0 lg:flex-1">
-                <div className="grid grid-cols-1 gap-2 p-1 min-[560px]:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 p-1 min-[560px]:grid-cols-2 min-[1440px]:grid-cols-3 min-[1920px]:grid-cols-4 2xl:gap-3 2xl:p-2">
                   {attendanceData.attendances.map((attendance) => {
                   const attendanceState = attendance.isPresent
                     ? {
@@ -532,12 +562,12 @@ export function PublicDisplayPanel() {
                   return (
                     <div
                       key={attendance.id}
-                      className={`group relative isolate min-h-[72px] overflow-hidden rounded-lg border bg-gradient-to-br ${attendanceState.card} shadow-md backdrop-blur-sm transition-all duration-500 hover:shadow-lg`}
+                      className={`group relative isolate min-h-[72px] overflow-hidden rounded-lg border bg-gradient-to-br ${attendanceState.card} shadow-md backdrop-blur-sm transition-all duration-500 hover:shadow-lg 2xl:min-h-[88px] min-[1920px]:min-h-[96px]`}
                     >
                       <div className={`absolute inset-y-0 left-0 z-10 w-1 ${attendanceState.stripe}`} />
 
-                      <div className="relative z-20 flex min-h-[72px] items-center gap-2 py-2 pl-2.5 pr-2">
-                        <div className={`relative h-11 w-11 shrink-0 overflow-hidden rounded-full shadow-md ${attendanceState.avatar}`}>
+                      <div className="relative z-20 flex min-h-[72px] items-center gap-2 py-2 pl-2.5 pr-2 2xl:min-h-[88px] 2xl:gap-3 2xl:px-4 min-[1920px]:min-h-[96px]">
+                        <div className={`relative h-11 w-11 shrink-0 overflow-hidden rounded-full shadow-md 2xl:h-14 2xl:w-14 min-[1920px]:h-16 min-[1920px]:w-16 ${attendanceState.avatar}`}>
                           {attendance.user.photoUrl && (
                             <img
                               src={attendance.user.photoUrl}
@@ -553,7 +583,7 @@ export function PublicDisplayPanel() {
                           <span className={`${attendance.user.photoUrl ? 'hidden' : 'flex'} absolute inset-0 items-center justify-center text-sm font-bold text-white`}>
                             {getDisplayName(attendance.user).split(' ').map(n => n[0]).slice(0, 2).join('')}
                           </span>
-                          <div className={`absolute -bottom-0.5 -right-0.5 z-10 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white shadow ${attendanceState.badge}`}>
+                          <div className={`absolute -bottom-0.5 -right-0.5 z-10 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white shadow 2xl:h-6 2xl:w-6 2xl:text-xs ${attendanceState.badge}`}>
                             {attendanceState.icon}
                           </div>
                         </div>
@@ -561,17 +591,17 @@ export function PublicDisplayPanel() {
                         <div className="min-w-0 flex-1">
                           <h4
                             title={getDisplayName(attendance.user)}
-                            className="truncate text-xs font-bold leading-tight tracking-wide text-white sm:text-sm"
+                            className="truncate text-xs font-bold leading-tight tracking-wide text-white sm:text-sm 2xl:text-base min-[1920px]:text-lg"
                           >
                             {getDisplayName(attendance.user).toUpperCase()}
                           </h4>
                           {attendance.user.party && (
-                            <div className="mt-1 flex min-w-0 items-center gap-1 text-[10px] font-medium text-white/70">
+                            <div className="mt-1 flex min-w-0 items-center gap-1 text-[10px] font-medium text-white/70 2xl:text-xs min-[1920px]:text-sm">
                               {attendance.user.partyLogoUrl && (
                                 <img
                                   src={attendance.user.partyLogoUrl}
                                   alt=""
-                                  className="h-3.5 w-3.5 shrink-0 object-contain"
+                                  className="h-3.5 w-3.5 shrink-0 object-contain 2xl:h-4 2xl:w-4"
                                   onError={(e) => {
                                     e.currentTarget.style.display = 'none'
                                   }}
@@ -583,7 +613,7 @@ export function PublicDisplayPanel() {
                           {!attendance.isPresent && attendance.absenceJustification && (
                             <p
                               title={attendance.absenceJustification}
-                              className={`mt-1 truncate text-[9px] leading-tight ${attendanceState.detail}`}
+                              className={`mt-1 truncate text-[9px] leading-tight 2xl:text-xs ${attendanceState.detail}`}
                             >
                               {attendance.absenceJustification}
                             </p>
@@ -591,12 +621,12 @@ export function PublicDisplayPanel() {
                         </div>
 
                         <div className="flex shrink-0 flex-col items-end gap-1">
-                          <div className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-bold text-white shadow sm:text-[10px] ${attendanceState.badge}`}>
+                          <div className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-bold text-white shadow sm:text-[10px] 2xl:px-3 2xl:py-1.5 2xl:text-xs min-[1920px]:text-sm ${attendanceState.badge}`}>
                             <div className={`h-1.5 w-1.5 rounded-full bg-white ${attendance.isPresent ? 'animate-pulse' : ''}`} />
                             {attendanceState.label}
                           </div>
                           {attendance.isPresent && attendance.arrivedAt && (
-                            <span className={`text-[9px] font-medium ${attendanceState.detail}`}>
+                            <span className={`text-[9px] font-medium 2xl:text-xs min-[1920px]:text-sm ${attendanceState.detail}`}>
                               {new Date(attendance.arrivedAt).toLocaleTimeString('pt-BR', {
                                 hour: '2-digit',
                                 minute: '2-digit'
@@ -616,42 +646,42 @@ export function PublicDisplayPanel() {
 
         {/* Tela de Votação - Similar à de Presença */}
         {sessionData.currentVoting && sessionData.currentVoting.isActive && attendanceData && (
-          <Card className={`${isSecretVote ? 'lg:col-span-3' : 'lg:col-span-2'} bg-white/10 backdrop-blur-sm border-white/20 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden`}>
-            <CardContent className="flex flex-col p-4 sm:p-6 lg:h-full lg:min-h-0 lg:p-4">
+          <Card className={`bg-white/10 backdrop-blur-sm border-white/20 ${mainContentSpan} lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden`}>
+            <CardContent className="flex flex-col p-4 sm:p-6 lg:h-full lg:min-h-0 lg:p-4 2xl:p-6 min-[1920px]:p-8">
               <div className="relative mb-3 shrink-0 sm:mb-4">
                 <div className="flex">
                   {/* Título principal com gradiente */}
                   <div className="flex min-w-0 items-start gap-2">
                     <div className="relative">
-                      <Vote className="mt-0.5 h-7 w-7 shrink-0 text-red-400 drop-shadow-lg" />
+                      <Vote className="mt-0.5 h-7 w-7 shrink-0 text-red-400 drop-shadow-lg 2xl:h-9 2xl:w-9" />
                       <div className="absolute inset-0 h-7 w-7 text-red-400/30 animate-ping"></div>
                     </div>
                     <div className="min-w-0">
-                      <h3 className="mb-1 text-xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-white to-red-200 sm:text-2xl">
+                      <h3 className="mb-1 text-xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-white to-red-200 sm:text-2xl 2xl:text-3xl min-[1920px]:text-4xl">
                         VOTAÇÃO EM ANDAMENTO
                       </h3>
-                      <p className="text-sm font-medium leading-snug text-red-100/90 sm:text-base">
+                      <p className="text-sm font-medium leading-snug text-red-100/90 sm:text-base 2xl:text-xl min-[1920px]:text-2xl">
                         {sessionData.currentVoting.title}
                       </p>
                       <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                         {sessionData.currentVoting.type === 'document' && sessionData.currentVoting.documentType && (
-                          <Badge variant="outline" className="border-white/30 py-0 text-[10px] text-white/70">
+                          <Badge variant="outline" className="border-white/30 py-0 text-[10px] text-white/70 2xl:text-sm">
                             {sessionData.currentVoting.documentType}
                           </Badge>
                         )}
                         {sessionData.currentVoting.type === 'matter' && (
-                          <Badge variant="outline" className="border-white/30 py-0 text-[10px] text-white/70">
+                          <Badge variant="outline" className="border-white/30 py-0 text-[10px] text-white/70 2xl:text-sm">
                             MATÉRIA
                           </Badge>
                         )}
                         {isSecretVote && (
-                          <Badge variant="outline" className="border-indigo-300/40 py-0 text-[10px] text-indigo-200">
+                          <Badge variant="outline" className="border-indigo-300/40 py-0 text-[10px] text-indigo-200 2xl:text-sm">
                             <Lock className="mr-1 h-3 w-3" />
                             VOTO SECRETO
                           </Badge>
                         )}
                         {sessionData.currentVoting.author && (
-                          <span className="text-[10px] text-white/60">
+                          <span className="text-[10px] text-white/60 2xl:text-sm">
                             Autor informado: {sessionData.currentVoting.author}
                           </span>
                         )}
@@ -668,35 +698,35 @@ export function PublicDisplayPanel() {
               </div>
 
               {isSecretVote ? (
-                <div className="flex min-h-[150px] flex-1 flex-col items-center justify-center gap-5 p-4 text-center text-white sm:gap-7">
+                <div className="flex min-h-[150px] flex-1 flex-col items-center justify-center gap-5 p-4 text-center text-white sm:gap-7 2xl:gap-10 2xl:p-8">
                   <div className="grid w-full max-w-4xl grid-cols-3 gap-3 sm:gap-5">
                     <div className="rounded-xl border border-green-300/30 bg-green-400/10 px-2 py-4 sm:py-6">
-                      <div className="text-3xl font-black tabular-nums text-green-200 sm:text-5xl">
+                      <div className="text-3xl font-black tabular-nums text-green-200 sm:text-5xl 2xl:text-6xl min-[1920px]:text-7xl">
                         {sessionData.currentVoting.votes.yes}
                       </div>
-                      <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-green-100 sm:text-sm">
+                      <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-green-100 sm:text-sm 2xl:text-lg min-[1920px]:text-xl">
                         Favoráveis
                       </p>
                     </div>
                     <div className="rounded-xl border border-red-300/30 bg-red-400/10 px-2 py-4 sm:py-6">
-                      <div className="text-3xl font-black tabular-nums text-red-200 sm:text-5xl">
+                      <div className="text-3xl font-black tabular-nums text-red-200 sm:text-5xl 2xl:text-6xl min-[1920px]:text-7xl">
                         {sessionData.currentVoting.votes.no}
                       </div>
-                      <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-red-100 sm:text-sm">
+                      <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-red-100 sm:text-sm 2xl:text-lg min-[1920px]:text-xl">
                         Contrários
                       </p>
                     </div>
                     <div className="rounded-xl border border-yellow-300/30 bg-yellow-400/10 px-2 py-4 sm:py-6">
-                      <div className="text-3xl font-black tabular-nums text-yellow-200 sm:text-5xl">
+                      <div className="text-3xl font-black tabular-nums text-yellow-200 sm:text-5xl 2xl:text-6xl min-[1920px]:text-7xl">
                         {sessionData.currentVoting.votes.abstention}
                       </div>
-                      <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-yellow-100 sm:text-sm">
+                      <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-yellow-100 sm:text-sm 2xl:text-lg min-[1920px]:text-xl">
                         Abstenções
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 text-sm font-semibold text-white/80 sm:text-base">
-                    <Lock className="h-4 w-4 text-indigo-200" />
+                  <div className="flex items-center gap-2 text-sm font-semibold text-white/80 sm:text-base 2xl:text-xl min-[1920px]:text-2xl">
+                    <Lock className="h-4 w-4 text-indigo-200 2xl:h-6 2xl:w-6" />
                     <span>
                       {totalVotesCast} de {sessionData.currentVoting.totalVoters} votos registrados
                     </span>
@@ -704,7 +734,7 @@ export function PublicDisplayPanel() {
                 </div>
               ) : (
                 <ScrollArea className="h-[55vh] min-h-[250px] lg:h-auto lg:min-h-0 lg:flex-1">
-                  <div className="grid grid-cols-1 gap-2 p-2 min-[560px]:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2 p-2 min-[560px]:grid-cols-2 min-[1440px]:grid-cols-3 min-[1920px]:grid-cols-4 2xl:gap-3 2xl:p-3">
                     {attendanceData.attendances
                       .filter(attendance => attendance.isPresent)
                       .map((attendance) => {
@@ -737,7 +767,7 @@ export function PublicDisplayPanel() {
                       return (
                         <div 
                           key={attendance.id}
-                          className={`group relative isolate min-h-[72px] overflow-visible rounded-lg border bg-gradient-to-br ${voteColor} shadow-md backdrop-blur-sm transition-all duration-500 hover:shadow-lg`}
+                          className={`group relative isolate min-h-[72px] overflow-visible rounded-lg border bg-gradient-to-br ${voteColor} shadow-md backdrop-blur-sm transition-all duration-500 hover:shadow-lg 2xl:min-h-[88px] min-[1920px]:min-h-[96px]`}
                         >
                           {userVote && (
                             <div
@@ -758,8 +788,8 @@ export function PublicDisplayPanel() {
                               : 'bg-gray-400'
                           }`}></div>
 
-                          <div className="relative z-20 flex min-h-[72px] items-center gap-2 py-2 pl-2.5 pr-2">
-                            <div className={`relative h-11 w-11 shrink-0 overflow-hidden rounded-full shadow-md ${
+                          <div className="relative z-20 flex min-h-[72px] items-center gap-2 py-2 pl-2.5 pr-2 2xl:min-h-[88px] 2xl:gap-3 2xl:px-4 min-[1920px]:min-h-[96px]">
+                            <div className={`relative h-11 w-11 shrink-0 overflow-hidden rounded-full shadow-md 2xl:h-14 2xl:w-14 min-[1920px]:h-16 min-[1920px]:w-16 ${
                                 userVote
                                   ? userVote.voteType === 'YES' ? 'bg-emerald-600 ring-2 ring-emerald-300/50' :
                                     userVote.voteType === 'NO' ? 'bg-red-600 ring-2 ring-red-300/50' :
@@ -781,22 +811,22 @@ export function PublicDisplayPanel() {
                               <span className={`${attendance.user.photoUrl ? 'hidden' : 'flex'} absolute inset-0 items-center justify-center text-sm font-bold text-white`}>
                                 {getDisplayName(attendance.user).split(' ').map(n => n[0]).slice(0, 2).join('')}
                               </span>
-                              <div className={`absolute -bottom-0.5 -right-0.5 z-10 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white shadow ${voteBadgeColor}`}>
+                              <div className={`absolute -bottom-0.5 -right-0.5 z-10 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white shadow 2xl:h-6 2xl:w-6 2xl:text-xs ${voteBadgeColor}`}>
                                 {voteIcon}
                               </div>
                             </div>
                             
                             <div className="min-w-0 flex-1">
-                              <h4 className="truncate text-xs font-bold leading-tight tracking-wide text-white sm:text-sm">
+                                <h4 className="truncate text-xs font-bold leading-tight tracking-wide text-white sm:text-sm 2xl:text-base min-[1920px]:text-lg">
                                 {getDisplayName(attendance.user).toUpperCase()}
                               </h4>
                               {attendance.user.party && (
-                                <div className="mt-1 flex min-w-0 items-center gap-1 text-[10px] font-medium text-white/70">
+                                <div className="mt-1 flex min-w-0 items-center gap-1 text-[10px] font-medium text-white/70 2xl:text-xs min-[1920px]:text-sm">
                                   {attendance.user.partyLogoUrl && (
                                     <img
                                       src={attendance.user.partyLogoUrl}
                                       alt=""
-                                      className="h-3.5 w-3.5 shrink-0 object-contain"
+                                      className="h-3.5 w-3.5 shrink-0 object-contain 2xl:h-4 2xl:w-4"
                                       onError={(e) => {
                                         e.currentTarget.style.display = 'none'
                                       }}
@@ -808,7 +838,7 @@ export function PublicDisplayPanel() {
                             </div>
 
                             <div className="flex shrink-0 flex-col items-end gap-1">
-                              <div className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-bold text-white shadow sm:text-[10px] ${
+                              <div className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-bold text-white shadow sm:text-[10px] 2xl:px-3 2xl:py-1.5 2xl:text-xs min-[1920px]:text-sm ${
                                 userVote
                                   ? userVote.voteType === 'YES' ? 'bg-green-600' :
                                     userVote.voteType === 'NO' ? 'bg-red-600' :
@@ -821,7 +851,7 @@ export function PublicDisplayPanel() {
                                 {voteText}
                               </div>
                               {userVote && (
-                                <div className={`text-[9px] font-medium ${
+                                <div className={`text-[9px] font-medium 2xl:text-xs min-[1920px]:text-sm ${
                                   userVote.voteType === 'YES' ? 'text-emerald-300' :
                                   userVote.voteType === 'NO' ? 'text-red-300' :
                                   'text-yellow-300'
@@ -848,7 +878,7 @@ export function PublicDisplayPanel() {
         {/* Oculta esta seção se houver pronunciamento ativo na Tribuna Livre */}
         {/* Mostra lista de inscritos se estiver na fase de considerações finais ou se houver alguém falando */}
         {((sessionData.status === 'CONSIDERACOES_FINAIS') || hasActiveConsideracoesSpeaker) && !(sessionData.currentVoting && sessionData.currentVoting.isActive) && !tribunaLivre.some(r => r.isSpeaking) && (
-          <Card className="lg:col-span-2 bg-white/10 backdrop-blur-sm border-white/20">
+          <Card className={`bg-white/10 backdrop-blur-sm border-white/20 ${mainContentSpan}`}>
             <CardContent className="p-6 h-full">
               <div className="relative mb-8">
                 <div className="flex items-center justify-between">
@@ -1056,7 +1086,7 @@ export function PublicDisplayPanel() {
         {/* Inscrições para Fala - Tribuna Livre */}
         {/* Mostra apenas quem está falando agora */}
         {tribunaLivre.filter(r => r.isSpeaking).length > 0 && !(sessionData.currentVoting && sessionData.currentVoting.isActive) && (
-          <Card className="lg:col-span-2 bg-white/10 backdrop-blur-sm border-white/20">
+          <Card className={`bg-white/10 backdrop-blur-sm border-white/20 ${mainContentSpan}`}>
             <CardContent className="p-6 h-full">
               <div className="relative mb-8">
                 <div className="flex items-center justify-between">
@@ -1227,7 +1257,7 @@ export function PublicDisplayPanel() {
 
         {/* Tela de Resultado da Votação (quando finalizada) */}
         {votingResult && (
-          <Card className="bg-white/10 backdrop-blur-sm border-white/20 lg:col-span-2 lg:h-full lg:min-h-0">
+          <Card className={`bg-white/10 backdrop-blur-sm border-white/20 ${mainContentSpan} lg:h-full lg:min-h-0`}>
             <CardContent className="h-full p-3 sm:p-4">
               <div className="space-y-4 text-center sm:space-y-5">
                 <div className="relative">
@@ -1287,7 +1317,7 @@ export function PublicDisplayPanel() {
 
         {/* Vereador Falando nas Considerações Finais */}
         {currentSpeaker && sessionData.status === 'CONSIDERACOES_FINAIS' && !attendanceData?.isAttendanceOpen && SHOW_CONSIDERACOES_FINAIS_SPEAKER_CARD && (
-          <Card className="lg:col-span-2 bg-white/10 backdrop-blur-sm border-white/20">
+          <Card className={`bg-white/10 backdrop-blur-sm border-white/20 ${mainContentSpan}`}>
             <CardContent className="p-6 h-full">
               <div className="flex items-center mb-6">
                 <Mic className="h-8 w-8 mr-3 text-green-400" />
@@ -1369,7 +1399,7 @@ export function PublicDisplayPanel() {
 
         {/* Documento Sendo Lido (quando não há votação ativa ou fala ativa) */}
         {readingDocument && !(sessionData.currentVoting && sessionData.currentVoting.isActive) && !currentSpeaker && (
-          <Card className="lg:col-span-2 bg-white/10 backdrop-blur-sm border-white/20 overflow-hidden">
+          <Card className={`bg-white/10 backdrop-blur-sm border-white/20 ${mainContentSpan} overflow-hidden`}>
             <CardContent className="p-6 h-full flex flex-col">
               {/* Header do documento */}
               <div className="mb-4 border-b border-white/20 pb-4 flex-shrink-0">
@@ -1393,8 +1423,7 @@ export function PublicDisplayPanel() {
               
               {/* Conteúdo com scroll automático */}
               <div className="flex-1 overflow-hidden relative">
-                <div 
-                  className="text-lg leading-relaxed text-white/90 transition-transform duration-100"
+              <div className="text-lg leading-relaxed text-white/90 transition-transform duration-100 2xl:text-2xl min-[1920px]:text-3xl"
                   style={{
                     transform: `translateY(-${scrollPosition}px)`
                   }}
@@ -1414,7 +1443,7 @@ export function PublicDisplayPanel() {
 
         {/* Painel vazio quando não há conteúdo */}
         {!readingDocument && !currentSpeaker && !attendanceData?.isAttendanceOpen && !(sessionData.currentVoting && sessionData.currentVoting.isActive) && sessionData.status !== 'CONSIDERACOES_FINAIS' && !consideracoesFinais.some(r => r.isSpeaking) && (
-          <Card className="lg:col-span-2 bg-white/10 backdrop-blur-sm border-white/20">
+          <Card className={`bg-white/10 backdrop-blur-sm border-white/20 ${mainContentSpan}`}>
             <CardContent className="p-6 h-full flex items-center justify-center">
               <div className="text-center text-white/60">
                 <FileText className="h-16 w-16 mx-auto mb-4 opacity-50" />
@@ -1429,19 +1458,19 @@ export function PublicDisplayPanel() {
           </Card>
         )}
 
-        <div className={`${isSecretVote ? 'hidden' : 'space-y-6'} ${
+        <div className={`${hasSidebarContent ? 'space-y-6' : 'hidden'} ${
           isVotingView ? 'lg:h-full lg:min-h-0 lg:space-y-4 lg:overflow-y-auto lg:pr-1' : ''
         }`}>
           {/* Votação Ativa */}
           {sessionData.currentVoting && !isSecretVote && (
             <Card className="bg-white/10 backdrop-blur-sm border-white/20">
-              <CardContent className="p-4">
+                  <CardContent className="p-4 2xl:p-6">
                 <div className="mb-3 flex items-center">
                   <Vote className="mr-2 h-6 w-6 shrink-0 text-red-400" />
                   <div className="min-w-0">
-                    <h3 className="text-base font-bold text-white">VOTAÇÃO EM ANDAMENTO</h3>
+                    <h3 className="text-base font-bold text-white 2xl:text-xl min-[1920px]:text-2xl">VOTAÇÃO EM ANDAMENTO</h3>
                     <div className="space-y-1">
-                      <p className="text-sm leading-snug opacity-80">{sessionData.currentVoting.title}</p>
+                      <p className="text-sm leading-snug opacity-80 2xl:text-lg min-[1920px]:text-xl">{sessionData.currentVoting.title}</p>
                       {sessionData.currentVoting.type === 'document' && sessionData.currentVoting.documentType && (
                         <div className="flex gap-2">
                           <Badge variant="outline" className="text-xs border-white/30 text-white/70">
@@ -1472,33 +1501,33 @@ export function PublicDisplayPanel() {
                 <div className="space-y-3">
                   <div className="grid grid-cols-3 gap-2">
                     <div className="rounded-lg border border-green-400/30 bg-green-500/15 p-2 text-center">
-                      <div className="text-2xl font-bold leading-none text-green-400">
+                      <div className="text-2xl font-bold leading-none text-green-400 2xl:text-4xl">
                         {sessionData.currentVoting.votes.yes}
                       </div>
-                      <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-green-300">
+                      <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-green-300 2xl:text-sm">
                         Favoráveis
                       </div>
                     </div>
                     <div className="rounded-lg border border-red-400/30 bg-red-500/15 p-2 text-center">
-                      <div className="text-2xl font-bold leading-none text-red-400">
+                      <div className="text-2xl font-bold leading-none text-red-400 2xl:text-4xl">
                         {sessionData.currentVoting.votes.no}
                       </div>
-                      <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-red-300">
+                      <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-red-300 2xl:text-sm">
                         Contrários
                       </div>
                     </div>
                     <div className="rounded-lg border border-yellow-400/30 bg-yellow-500/15 p-2 text-center">
-                      <div className="text-2xl font-bold leading-none text-yellow-400">
+                      <div className="text-2xl font-bold leading-none text-yellow-400 2xl:text-4xl">
                         {sessionData.currentVoting.votes.abstention}
                       </div>
-                      <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-yellow-300">
+                      <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-yellow-300 2xl:text-sm">
                         Abstenções
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-center gap-2 border-t border-white/20 pt-2 text-sm font-semibold">
-                    <Users className="h-4 w-4" />
+                  <div className="flex items-center justify-center gap-2 border-t border-white/20 pt-2 text-sm font-semibold 2xl:text-lg">
+                    <Users className="h-4 w-4 2xl:h-5 2xl:w-5" />
                     <span>
                       {sessionData.currentVoting.votes.yes + sessionData.currentVoting.votes.no + sessionData.currentVoting.votes.abstention}
                       / {sessionData.currentVoting.totalVoters} votaram
@@ -1567,33 +1596,6 @@ export function PublicDisplayPanel() {
             </Card>
           )}
 
-          {/* Informações da Sessão */}
-          <Card className="bg-white/10 backdrop-blur-sm border-white/20">
-            <CardContent className="p-6">
-              <h3 className="text-xl font-bold text-white mb-4">STATUS DA SESSÃO</h3>
-              
-              <div className="space-y-3">
-                <div className="flex justify-between">
-                  <span className="opacity-80">Data:</span>
-                  <span className="font-semibold">
-                    {new Date(sessionData.date).toLocaleDateString('pt-BR')}
-                  </span>
-                </div>
-                
-                <div className="flex justify-between">
-                  <span className="opacity-80">Sessão:</span>
-                  <span className="font-semibold text-right">{sessionData.title}</span>
-                </div>
-                
-                <div className="flex justify-between">
-                  <span className="opacity-80">Fase Atual:</span>
-                  <Badge className={`${statusInfo.color} text-white border-0`}>
-                    {statusInfo.label}
-                  </Badge>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
         </div>
       </div>
     </div>
