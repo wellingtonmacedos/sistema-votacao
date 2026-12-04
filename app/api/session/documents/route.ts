@@ -74,6 +74,7 @@ export async function GET(request: Request) {
       isBeingRead: doc.isBeingRead,
       isVoting: doc.isVoting,
       isOrdemDoDia: doc.isOrdemDoDia,
+      isGrandeExpediente: doc.isGrandeExpediente,
       isApproved: doc.isApproved, // Campo de status de votação
       orderIndex: doc.orderIndex,
       createdAt: doc.createdAt

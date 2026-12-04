@@ -87,7 +87,8 @@ const PHASE_DOCUMENT_FILTERS: Record<string, (doc: any) => boolean> = {
     ['ATA_ANTERIOR', 'DISPENSA_ATA', 'COMUNICADO'].includes(doc.type),
   GRANDE_EXPEDIENTE: (doc) =>
     doc.phase === 'GRANDE_EXPEDIENTE' ||
-    ['REQUERIMENTO', 'PROJETO', 'INDICACAO', 'MOCAO'].includes(doc.type),
+    ['REQUERIMENTO', 'PROJETO', 'INDICACAO', 'MOCAO'].includes(doc.type) ||
+    Boolean(doc.isGrandeExpediente),
   ORDEM_DO_DIA: (doc) => Boolean(doc.isOrdemDoDia)
 }
 
@@ -3079,6 +3080,30 @@ export function AdminDashboard() {
     }
   }
 
+  // Enviar documento para o Grande Expediente
+  const handleMoveToGrandeExpediente = async (documentId: string, documentTitle: string) => {
+    try {
+      toast.loading(`Enviando "${documentTitle}" para o Grande Expediente...`, { id: 'move-grande' })
+
+      const response = await fetch('/api/admin/move-to-grande-expediente', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ documentId })
+      })
+
+      if (response.ok) {
+        toast.success('✓ Documento enviado para o Grande Expediente!', { id: 'move-grande', duration: 4000 })
+        await fetchSessionData()
+      } else {
+        const error = await response.json()
+        toast.error(error.error || 'Erro ao enviar documento', { id: 'move-grande' })
+      }
+    } catch (error) {
+      console.error('Erro ao enviar documento para o Grande Expediente:', error)
+      toast.error('Erro ao processar solicitação', { id: 'move-grande' })
+    }
+  }
+
   // Remover documento da Ordem do Dia
   const handleRemoveFromOrdemDoDia = async (documentId: string, documentTitle: string) => {
     if (!confirm(`Deseja remover "${documentTitle}" da Ordem do Dia?`)) {
@@ -3670,6 +3695,7 @@ export function AdminDashboard() {
   // Ações de documento reutilizadas (Controle Principal) agrupadas por botão
   const renderDocumentActions = (doc: any) => {
     const hasOrdemAction = activePhaseKey === 'PEQUENO_EXPEDIENTE' || activePhaseKey === 'GRANDE_EXPEDIENTE'
+    const hasGrandeExpedienteAction = activePhaseKey === 'PEQUENO_EXPEDIENTE'
     return (
       <>
         <Button
@@ -3680,16 +3706,6 @@ export function AdminDashboard() {
           <Eye className="h-4 w-4 mr-1" />
           {doc.attachmentUrl ? 'Abrir PDF' : 'Ver'}
         </Button>
-        {doc.attachmentUrl && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => window.open(doc.attachmentUrl, '_blank', 'noopener,noreferrer')}
-          >
-            <ExternalLink className="h-4 w-4 mr-1" />
-            PDF
-          </Button>
-        )}
         {readingDocument === doc.id ? (
           <Button variant="destructive" size="sm" onClick={() => setDocumentReading(doc.id, false)}>
             <StopCircle className="h-4 w-4 mr-1" />
@@ -3744,6 +3760,16 @@ export function AdminDashboard() {
           >
             <ArrowRight className="h-4 w-4 mr-1" />
             Para Ordem do Dia
+          </Button>
+        )}
+        {hasGrandeExpedienteAction && (
+          <Button
+            size="sm"
+            className="bg-emerald-600 hover:bg-emerald-700"
+            onClick={() => handleMoveToGrandeExpediente(doc.id, doc.title)}
+          >
+            <ArrowRight className="h-4 w-4 mr-1" />
+            Para Grande Expediente
           </Button>
         )}
         {activePhaseKey === 'ORDEM_DO_DIA' && (
@@ -4777,16 +4803,6 @@ export function AdminDashboard() {
                           <Eye className="h-4 w-4 mr-1" />
                           {doc.attachmentUrl ? 'Abrir PDF' : 'Ver'}
                         </Button>
-                        {doc.attachmentUrl && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => window.open(doc.attachmentUrl, '_blank', 'noopener,noreferrer')}
-                          >
-                            <ExternalLink className="h-4 w-4 mr-1" />
-                            PDF
-                          </Button>
-                        )}
                         {readingDocument === doc.id ? (
                           <Button
                             variant="destructive"
@@ -4835,6 +4851,14 @@ export function AdminDashboard() {
                             </Button>
                           </>
                         )}
+                        <Button 
+                          size="sm"
+                          className="bg-emerald-600 hover:bg-emerald-700"
+                          onClick={() => handleMoveToGrandeExpediente(doc.id, doc.title)}
+                        >
+                          <ArrowRight className="h-4 w-4 mr-1" />
+                          Para Grande Expediente
+                        </Button>
                         <Button 
                           size="sm"
                           className="bg-purple-600 hover:bg-purple-700"
@@ -4887,7 +4911,7 @@ export function AdminDashboard() {
               <CardContent>
                 <div className="space-y-4">
                   {/* Documentos do Grande Expediente */}
-                  {documents.filter(doc => (doc.phase === 'GRANDE_EXPEDIENTE' || ['REQUERIMENTO', 'PROJETO', 'INDICACAO', 'MOCAO'].includes(doc.type))).map((doc) => (
+                  {documents.filter(doc => (doc.phase === 'GRANDE_EXPEDIENTE' || ['REQUERIMENTO', 'PROJETO', 'INDICACAO', 'MOCAO'].includes(doc.type) || doc.isGrandeExpediente)).map((doc) => (
                     <div key={doc.id} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between p-4 border rounded-lg">
                       <div className="min-w-0">
                         <h4 className="font-medium">{doc.title}</h4>
@@ -4902,16 +4926,6 @@ export function AdminDashboard() {
                           <Eye className="h-4 w-4 mr-1" />
                           {doc.attachmentUrl ? 'Abrir PDF' : 'Ver'}
                         </Button>
-                        {doc.attachmentUrl && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => window.open(doc.attachmentUrl, '_blank', 'noopener,noreferrer')}
-                          >
-                            <ExternalLink className="h-4 w-4 mr-1" />
-                            PDF
-                          </Button>
-                        )}
                         {readingDocument === doc.id ? (
                           <Button
                             variant="destructive"
