@@ -380,6 +380,14 @@ export function PublicDisplayPanel() {
       sessionData.currentVoting.votes.abstention
     : 0
   const isVotingResultView = Boolean(votingResult && !sessionData.currentVoting?.isActive)
+  const isAttendanceOnlyView = Boolean(
+    attendanceData?.isAttendanceOpen &&
+      !isVotingView &&
+      !readingDocument &&
+      sessionData.status !== 'CONSIDERACOES_FINAIS' &&
+      !consideracoesFinais.some((request) => request.isSpeaking) &&
+      !tribunaLivre.some((request) => request.isSpeaking)
+  )
 
   // Se não houver sessão ativa
   if (!sessionData) {
@@ -400,7 +408,9 @@ export function PublicDisplayPanel() {
 
   return (
     <div className={`min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 text-white ${
-      isVotingView ? 'lg:flex lg:h-screen lg:min-h-0 lg:flex-col lg:overflow-hidden' : ''
+      isVotingView || isAttendanceOnlyView
+        ? 'lg:flex lg:h-screen lg:min-h-0 lg:flex-col lg:overflow-hidden'
+        : ''
     }`}>
       {/* Header compacto */}
       <header className="shrink-0 border-b border-white/20 bg-black/30 px-4 py-2.5 backdrop-blur-sm sm:px-6 2xl:px-10 2xl:py-3.5 min-[1920px]:px-14 min-[1920px]:py-4">
@@ -436,7 +446,7 @@ export function PublicDisplayPanel() {
       </header>
 
       <div className={`grid grid-cols-1 gap-6 p-6 lg:grid-cols-3 ${
-        isVotingView
+        isVotingView || isAttendanceOnlyView
           ? 'lg:grid-rows-1 lg:min-h-0 lg:flex-1 lg:overflow-hidden'
           : isVotingResultView
             ? 'min-h-[calc(100vh-100px)] min-[1536px]:min-h-[calc(100vh-115px)] min-[1920px]:min-h-[calc(100vh-125px)]'
