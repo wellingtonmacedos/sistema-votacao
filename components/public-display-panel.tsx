@@ -527,7 +527,7 @@ export function PublicDisplayPanel() {
 
               {/* Grid horizontal inspirado nos cards da votação */}
               <ScrollArea className="h-[calc(100vh-300px)] min-h-[220px] lg:h-auto lg:min-h-0 lg:flex-1">
-                <div className="grid grid-cols-1 gap-2 p-1 min-[560px]:grid-cols-2 min-[1440px]:grid-cols-3 min-[1920px]:grid-cols-4 2xl:gap-3 2xl:p-2">
+                <div className="grid grid-cols-1 gap-2 p-1 min-[560px]:grid-cols-2 min-[900px]:grid-cols-3 2xl:gap-3 2xl:p-2">
                   {attendanceData.attendances.map((attendance) => {
                   const attendanceState = attendance.isPresent
                     ? {
@@ -734,7 +734,7 @@ export function PublicDisplayPanel() {
                 </div>
               ) : (
                 <ScrollArea className="h-[55vh] min-h-[250px] lg:h-auto lg:min-h-0 lg:flex-1">
-                  <div className="grid grid-cols-1 gap-2 p-2 min-[560px]:grid-cols-2 min-[1440px]:grid-cols-3 min-[1920px]:grid-cols-4 2xl:gap-3 2xl:p-3">
+                  <div className="grid grid-cols-1 gap-2 p-2 min-[560px]:grid-cols-2 min-[900px]:grid-cols-3 2xl:gap-3 2xl:p-3">
                     {attendanceData.attendances
                       .filter(attendance => attendance.isPresent)
                       .map((attendance) => {
