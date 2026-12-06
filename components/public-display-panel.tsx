@@ -380,7 +380,6 @@ export function PublicDisplayPanel() {
       sessionData.currentVoting.votes.abstention
     : 0
   const isVotingResultView = Boolean(votingResult && !sessionData.currentVoting?.isActive)
-  const isCompactPanelView = isVotingView || isVotingResultView
 
   // Se não houver sessão ativa
   if (!sessionData) {
@@ -403,60 +402,34 @@ export function PublicDisplayPanel() {
     <div className={`min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 text-white ${
       isVotingView ? 'lg:flex lg:h-screen lg:min-h-0 lg:flex-col lg:overflow-hidden' : ''
     }`}>
-      {/* Header */}
-      <header className={`shrink-0 bg-black/30 backdrop-blur-sm border-b border-white/20 ${
-        isCompactPanelView
-          ? 'px-4 py-3 sm:px-6 2xl:px-10 2xl:py-5 min-[1920px]:px-14 min-[1920px]:py-6'
-          : 'p-6 2xl:px-10 2xl:py-7 min-[1920px]:px-14 min-[1920px]:py-9'
-      }`}>
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className={`font-bold ${
-              isCompactPanelView
-                ? 'mb-1 text-2xl sm:text-3xl 2xl:text-4xl min-[1920px]:text-5xl'
-                : 'mb-2 text-4xl 2xl:text-5xl min-[1920px]:text-6xl'
-            }`}>
+      {/* Header compacto */}
+      <header className="shrink-0 border-b border-white/20 bg-black/30 px-4 py-2.5 backdrop-blur-sm sm:px-6 2xl:px-10 2xl:py-3.5 min-[1920px]:px-14 min-[1920px]:py-4">
+        <div className="flex items-center justify-between gap-4">
+          {/* Título e sessão */}
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-bold sm:text-2xl 2xl:text-3xl min-[1920px]:text-4xl">
               CÂMARA DE VEREADORES
             </h1>
-            <p className={`${
-              isCompactPanelView
-                ? 'text-sm sm:text-base 2xl:text-xl min-[1920px]:text-2xl'
-                : 'text-xl 2xl:text-2xl min-[1920px]:text-3xl'
-            } opacity-90`}>
+            <p className="truncate text-sm opacity-90 sm:text-base 2xl:text-lg min-[1920px]:text-xl">
               {sessionData.title} - {new Date(sessionData.date).toLocaleDateString('pt-BR')}
             </p>
           </div>
-          <div className="text-right">
-            <div className={`font-mono font-bold ${
-              isCompactPanelView
-                ? 'mb-1 text-xl sm:text-2xl 2xl:text-3xl min-[1920px]:text-4xl'
-                : 'mb-2 text-3xl 2xl:text-4xl min-[1920px]:text-5xl'
-            }`}>
+
+          {/* Relógio, status e indicador ao vivo (em linha única) */}
+          <div className="flex shrink-0 items-center gap-3 2xl:gap-4 min-[1920px]:gap-5">
+            <div className="font-mono text-2xl font-bold sm:text-3xl 2xl:text-4xl min-[1920px]:text-5xl">
               {currentTime.toLocaleTimeString('pt-BR')}
             </div>
-            <div className="flex items-center gap-3">
-              <Badge className={`${
-                isCompactPanelView
-                  ? 'px-3 py-1 text-sm 2xl:px-5 2xl:py-2 2xl:text-lg'
-                  : 'px-4 py-2 text-lg 2xl:px-6 2xl:py-3 2xl:text-xl min-[1920px]:text-2xl'
-              } ${statusInfo.color} text-white border-0`}>
-                {statusInfo.label}
-              </Badge>
-              
-              {/* Indicador de atualização em tempo real */}
-              <div className="flex items-center gap-2 bg-black/20 backdrop-blur-sm rounded-lg px-3 py-2 2xl:gap-3 2xl:px-4 2xl:py-3">
-                <div className={`h-2 w-2 rounded-full transition-all duration-300 2xl:h-3 2xl:w-3 ${
-                  isUpdating ? 'bg-green-400 animate-pulse' : 'bg-green-500'
-                }`}></div>
-                <span className="text-xs text-white/80 font-medium 2xl:text-base min-[1920px]:text-lg">
-                  {isUpdating ? 'ATUALIZANDO' : 'AO VIVO'}
-                </span>
-              </div>
-            </div>
-            
-            {/* Timestamp da última atualização */}
-            <div className="mt-1 text-xs text-white/60 2xl:text-sm min-[1920px]:text-base">
-              Última atualização: {lastUpdateTime.toLocaleTimeString('pt-BR')}
+            <Badge className={`border-0 px-3 py-1 text-sm text-white 2xl:px-4 2xl:py-1.5 2xl:text-base min-[1920px]:text-lg ${statusInfo.color}`}>
+              {statusInfo.label}
+            </Badge>
+            <div className="flex items-center gap-2 rounded-lg bg-black/20 px-3 py-1.5 backdrop-blur-sm 2xl:gap-3 2xl:px-4 2xl:py-2" title={`Última atualização: ${lastUpdateTime.toLocaleTimeString('pt-BR')}`}>
+              <div className={`h-2 w-2 rounded-full transition-all duration-300 2xl:h-3 2xl:w-3 ${
+                isUpdating ? 'bg-green-400 animate-pulse' : 'bg-green-500'
+              }`}></div>
+              <span className="text-xs font-medium text-white/80 2xl:text-base min-[1920px]:text-lg">
+                {isUpdating ? 'ATUALIZANDO' : 'AO VIVO'}
+              </span>
             </div>
           </div>
         </div>
@@ -466,8 +439,8 @@ export function PublicDisplayPanel() {
         isVotingView
           ? 'lg:grid-rows-1 lg:min-h-0 lg:flex-1 lg:overflow-hidden'
           : isVotingResultView
-            ? 'min-h-[calc(100vh-140px)] min-[1536px]:min-h-[calc(100vh-180px)] min-[1920px]:min-h-[calc(100vh-210px)]'
-          : 'h-[calc(100vh-140px)] min-[1536px]:h-[calc(100vh-180px)] min-[1920px]:h-[calc(100vh-210px)]'
+            ? 'min-h-[calc(100vh-100px)] min-[1536px]:min-h-[calc(100vh-115px)] min-[1920px]:min-h-[calc(100vh-125px)]'
+          : 'h-[calc(100vh-100px)] min-[1536px]:h-[calc(100vh-115px)] min-[1920px]:h-[calc(100vh-125px)]'
       } 2xl:gap-8 2xl:p-8 min-[1920px]:gap-10 min-[1920px]:p-10`}>
         {/* Lista de Presença - Quando a chamada estiver aberta E não houver outro conteúdo prioritário */}
         {attendanceData && attendanceData.isAttendanceOpen && 
@@ -526,8 +499,8 @@ export function PublicDisplayPanel() {
               </div>
 
               {/* Grid horizontal inspirado nos cards da votação */}
-              <ScrollArea className="h-[calc(100vh-300px)] min-h-[220px] lg:h-auto lg:min-h-0 lg:flex-1">
-                <div className="grid grid-cols-1 gap-2 p-1 min-[560px]:grid-cols-2 min-[900px]:grid-cols-3 2xl:gap-3 2xl:p-2">
+              <div className="h-[calc(100vh-300px)] min-h-[220px] overflow-y-auto lg:h-auto lg:min-h-0 lg:flex-1 lg:overflow-hidden">
+                <div className="grid grid-cols-1 gap-2 p-1 min-[560px]:grid-cols-2 min-[900px]:grid-cols-3 lg:h-full lg:auto-rows-fr 2xl:gap-3 2xl:p-2">
                   {attendanceData.attendances.map((attendance) => {
                   const attendanceState = attendance.isPresent
                     ? {
@@ -562,11 +535,11 @@ export function PublicDisplayPanel() {
                   return (
                     <div
                       key={attendance.id}
-                      className={`group relative isolate min-h-[72px] overflow-hidden rounded-lg border bg-gradient-to-br ${attendanceState.card} shadow-md backdrop-blur-sm transition-all duration-500 hover:shadow-lg 2xl:min-h-[88px] min-[1920px]:min-h-[96px]`}
+                      className={`group relative isolate min-h-[72px] overflow-hidden rounded-lg border bg-gradient-to-br ${attendanceState.card} shadow-md backdrop-blur-sm transition-all duration-500 hover:shadow-lg lg:h-full lg:min-h-0 2xl:min-h-[88px] min-[1920px]:min-h-[96px]`}
                     >
                       <div className={`absolute inset-y-0 left-0 z-10 w-1 ${attendanceState.stripe}`} />
 
-                      <div className="relative z-20 flex min-h-[72px] items-center gap-2 py-2 pl-2.5 pr-2 2xl:min-h-[88px] 2xl:gap-3 2xl:px-4 min-[1920px]:min-h-[96px]">
+                      <div className="relative z-20 flex min-h-[72px] items-center gap-2 py-2 pl-2.5 pr-2 lg:h-full lg:min-h-0 2xl:min-h-[88px] 2xl:gap-3 2xl:px-4 min-[1920px]:min-h-[96px]">
                         <div className={`relative h-11 w-11 shrink-0 overflow-hidden rounded-full shadow-md 2xl:h-14 2xl:w-14 min-[1920px]:h-16 min-[1920px]:w-16 ${attendanceState.avatar}`}>
                           {attendance.user.photoUrl && (
                             <img
@@ -639,7 +612,7 @@ export function PublicDisplayPanel() {
                   )
                   })}
                 </div>
-              </ScrollArea>
+              </div>
             </CardContent>
           </Card>
         )}
@@ -733,8 +706,8 @@ export function PublicDisplayPanel() {
                   </div>
                 </div>
               ) : (
-                <ScrollArea className="h-[55vh] min-h-[250px] lg:h-auto lg:min-h-0 lg:flex-1">
-                  <div className="grid grid-cols-1 gap-2 p-2 min-[560px]:grid-cols-2 min-[900px]:grid-cols-3 2xl:gap-3 2xl:p-3">
+                <div className="h-[55vh] min-h-[250px] overflow-y-auto lg:h-auto lg:min-h-0 lg:flex-1 lg:overflow-hidden">
+                  <div className="grid grid-cols-1 gap-2 p-2 min-[560px]:grid-cols-2 min-[900px]:grid-cols-3 lg:h-full lg:auto-rows-fr 2xl:gap-3 2xl:p-3">
                     {attendanceData.attendances
                       .filter(attendance => attendance.isPresent)
                       .map((attendance) => {
@@ -767,7 +740,7 @@ export function PublicDisplayPanel() {
                       return (
                         <div 
                           key={attendance.id}
-                          className={`group relative isolate min-h-[72px] overflow-visible rounded-lg border bg-gradient-to-br ${voteColor} shadow-md backdrop-blur-sm transition-all duration-500 hover:shadow-lg 2xl:min-h-[88px] min-[1920px]:min-h-[96px]`}
+                          className={`group relative isolate min-h-[72px] overflow-visible rounded-lg border bg-gradient-to-br ${voteColor} shadow-md backdrop-blur-sm transition-all duration-500 hover:shadow-lg lg:h-full lg:min-h-0 2xl:min-h-[88px] min-[1920px]:min-h-[96px]`}
                         >
                           {userVote && (
                             <div
@@ -788,7 +761,7 @@ export function PublicDisplayPanel() {
                               : 'bg-gray-400'
                           }`}></div>
 
-                          <div className="relative z-20 flex min-h-[72px] items-center gap-2 py-2 pl-2.5 pr-2 2xl:min-h-[88px] 2xl:gap-3 2xl:px-4 min-[1920px]:min-h-[96px]">
+                          <div className="relative z-20 flex min-h-[72px] items-center gap-2 py-2 pl-2.5 pr-2 lg:h-full lg:min-h-0 2xl:min-h-[88px] 2xl:gap-3 2xl:px-4 min-[1920px]:min-h-[96px]">
                             <div className={`relative h-11 w-11 shrink-0 overflow-hidden rounded-full shadow-md 2xl:h-14 2xl:w-14 min-[1920px]:h-16 min-[1920px]:w-16 ${
                                 userVote
                                   ? userVote.voteType === 'YES' ? 'bg-emerald-600 ring-2 ring-emerald-300/50' :
@@ -868,7 +841,7 @@ export function PublicDisplayPanel() {
                       )
                       })}
                   </div>
-                </ScrollArea>
+                </div>
               )}
             </CardContent>
           </Card>
