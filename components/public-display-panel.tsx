@@ -960,7 +960,7 @@ export function PublicDisplayPanel() {
                     <p className="text-xl font-medium">Aguardando inscrições...</p>
                   </div>
                 ) : (
-                <div className="space-y-4 p-2">
+                <div className="grid grid-cols-1 content-start gap-4 p-2 min-[560px]:grid-cols-2 min-[900px]:grid-cols-3">
                   {consideracoesFinaisVisible.map((request, index) => {
                     // Determinar cores baseado no status
                     let cardColor = 'from-slate-600/20 via-gray-500/15 to-slate-500/10 border-gray-400/30'
@@ -994,7 +994,7 @@ export function PublicDisplayPanel() {
                     return (
                       <div 
                         key={request.id}
-                        className={`group relative overflow-hidden rounded-xl transition-all duration-700 ease-out bg-gradient-to-br ${cardColor} shadow-xl backdrop-blur-sm p-6`}
+                        className={`group relative overflow-hidden rounded-xl transition-all duration-700 ease-out bg-gradient-to-br ${cardColor} shadow-xl backdrop-blur-sm p-3 min-[1440px]:p-4 ${hasActiveConsideracoesSpeaker ? 'min-[900px]:col-span-3' : ''}`}
                         style={{
                           animationDelay: `${index * 50}ms`
                         }}
@@ -1011,10 +1011,10 @@ export function PublicDisplayPanel() {
 
                         <div className="relative flex items-center justify-between">
                           {/* Informações do inscrito */}
-                          <div className="flex items-center gap-4 flex-1">
+                          <div className="flex items-center gap-2 flex-1 min-w-0 min-[1440px]:gap-3">
                             {/* Avatar com Foto e Logo do Partido */}
                             <div className="relative">
-                              <div className={`w-16 h-16 rounded-full flex items-center justify-center overflow-hidden shadow-lg border-2 ${
+                              <div className={`w-12 h-12 min-[1440px]:w-14 min-[1440px]:h-14 rounded-full flex items-center justify-center overflow-hidden shadow-lg border-2 ${
                                 request.isSpeaking ? 'border-emerald-400 ring-4 ring-emerald-400/30' :
                                 request.hasSpoken ? 'border-blue-400 ring-4 ring-blue-400/30' :
                                 'border-gray-400 ring-4 ring-gray-400/20'
@@ -1049,9 +1049,9 @@ export function PublicDisplayPanel() {
                               )}
                             </div>
                             
-                            <div className="flex-1">
-                              <div className="flex items-center gap-3 mb-1">
-                                <h4 className="text-xl font-bold text-white">{request.name}</h4>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2 mb-1">
+                                <h4 className="text-base min-[1440px]:text-lg font-bold text-white">{request.name}</h4>
                                 <Badge variant="outline" className="text-xs border-white/30 text-white/70">
                                   {request.party}
                                 </Badge>
@@ -1061,8 +1061,8 @@ export function PublicDisplayPanel() {
                           </div>
 
                           {/* Status e timer */}
-                          <div className="text-right ml-4">
-                            <Badge className={`${statusColor} text-white px-4 py-2 mb-2`}>
+                          <div className="text-right ml-2 min-[1440px]:ml-4 shrink-0">
+                            <Badge className={`${statusColor} text-white px-2 py-1 min-[1440px]:px-3 min-[1440px]:py-1.5 mb-2`}>
                               {statusIcon} {statusText}
                             </Badge>
                             
