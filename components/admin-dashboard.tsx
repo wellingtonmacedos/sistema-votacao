@@ -4655,7 +4655,7 @@ export function AdminDashboard() {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-sm font-medium text-gray-600">Matérias</p>
-                      <p className="text-2xl font-bold">{documents.filter(d => d.isOrdemDoDia).length}</p>
+                      <p className="text-2xl font-bold">{documents.filter(PHASE_DOCUMENT_FILTERS.ORDEM_DO_DIA).length}</p>
                     </div>
                     <Vote className="h-8 w-8 text-red-600" />
                   </div>
@@ -5026,7 +5026,7 @@ export function AdminDashboard() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {documents.filter(doc => doc.isOrdemDoDia).length === 0 ? (
+                {documents.filter(PHASE_DOCUMENT_FILTERS.ORDEM_DO_DIA).length === 0 ? (
                   <div className="text-center py-12">
                     <Vote className="h-16 w-16 text-gray-400 mx-auto mb-4" />
                     <h3 className="text-xl font-semibold mb-2 text-gray-600">Nenhum Documento na Ordem do Dia</h3>
@@ -5037,7 +5037,7 @@ export function AdminDashboard() {
                 ) : (
                   <div className="space-y-4">
                     {/* Documentos da Ordem do Dia */}
-                    {documents.filter(doc => doc.isOrdemDoDia).map((doc) => (
+                    {documents.filter(PHASE_DOCUMENT_FILTERS.ORDEM_DO_DIA).map((doc) => (
                       <div key={doc.id} className="space-y-3 rounded-lg border bg-red-50 p-4">
                         <div className="min-w-0">
                           <h4 className="break-words text-base font-semibold leading-snug">{doc.title}</h4>

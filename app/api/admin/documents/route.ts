@@ -140,6 +140,7 @@ export async function POST(request: NextRequest) {
         attachmentMimeType: hasAttachment ? attachmentMimeType : null,
         author: author || null,
         sessionId,
+        isOrdemDoDia: normalizedPhase === 'ORDEM_DO_DIA',
         createdBy: actingUser.id,
         createdAt: new Date()
       },

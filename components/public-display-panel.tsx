@@ -365,7 +365,6 @@ export function PublicDisplayPanel() {
   const hasAttendanceSidebar = Boolean(
     attendanceData?.isAttendanceOpen &&
     (sessionData.currentVoting?.isActive ||
-      readingDocument ||
       sessionData.status === 'CONSIDERACOES_FINAIS' ||
       consideracoesFinais.some((request) => request.isSpeaking) ||
       tribunaLivre.some((request) => request.isSpeaking))
@@ -449,13 +448,13 @@ export function PublicDisplayPanel() {
         </div>
       </header>
 
-      <div className={`grid grid-cols-1 gap-6 p-6 min-[900px]:grid-cols-3 ${
+      <div className={`grid grid-cols-1 gap-6 ${readingDocument ? 'p-3 min-[900px]:p-4' : 'p-6'} min-[900px]:grid-cols-3 ${
         isVotingView || isAttendanceOnlyView
           ? 'min-[900px]:grid-rows-1 min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:overflow-hidden'
           : isVotingResultView
             ? 'min-h-[calc(100vh-100px)] min-[1536px]:min-h-[calc(100vh-115px)] min-[1920px]:min-h-[calc(100vh-125px)]'
           : 'h-[calc(100vh-100px)] min-[1536px]:h-[calc(100vh-115px)] min-[1920px]:h-[calc(100vh-125px)]'
-      } 2xl:gap-8 2xl:p-8 min-[1920px]:gap-10 min-[1920px]:p-10`}>
+      } 2xl:gap-8 ${readingDocument ? '2xl:p-5' : '2xl:p-8'} min-[1920px]:gap-10 ${readingDocument ? 'min-[1920px]:p-6' : 'min-[1920px]:p-10'}`}>
         {/* Lista de Presença - Quando a chamada estiver aberta E não houver outro conteúdo prioritário */}
         {attendanceData && attendanceData.isAttendanceOpen && 
          !((sessionData.currentVoting && sessionData.currentVoting.isActive) || 
@@ -1418,15 +1417,15 @@ export function PublicDisplayPanel() {
 
         {/* Documento Sendo Lido (quando não há votação ativa ou fala ativa) */}
         {readingDocument && !(sessionData.currentVoting && sessionData.currentVoting.isActive) && !currentSpeaker && (
-          <Card className={`bg-white/10 backdrop-blur-sm border-white/20 ${mainContentSpan} overflow-hidden`}>
-            <CardContent className="p-6 h-full flex flex-col">
+          <Card className={`bg-white/10 backdrop-blur-sm border-white/20 min-[900px]:col-span-3 overflow-hidden`}>
+            <CardContent className="p-4 min-[1440px]:p-5 h-full flex flex-col">
               {/* Header do documento */}
-              <div className="mb-4 border-b border-white/20 pb-4 flex-shrink-0">
+              <div className="mb-3 border-b border-white/20 pb-3 flex-shrink-0">
                 <div className="flex items-start gap-3">
-                  <FileText className="h-8 w-8 text-yellow-400 flex-shrink-0 mt-1" />
+                  <FileText className="h-10 w-10 min-[1440px]:h-12 min-[1440px]:w-12 text-yellow-400 flex-shrink-0 mt-1" />
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-2xl font-bold text-white mb-2 break-words">{readingDocument.title}</h3>
-                    <div className="flex flex-wrap gap-2 items-center text-sm">
+                    <h3 className="text-3xl min-[1440px]:text-4xl min-[1920px]:text-5xl font-bold text-white mb-2 break-words">{readingDocument.title}</h3>
+                    <div className="flex flex-wrap gap-2 items-center text-base min-[1440px]:text-lg">
                       <Badge variant="outline" className="border-yellow-400/50 text-yellow-400">
                         {readingDocument.type}
                       </Badge>
@@ -1442,13 +1441,13 @@ export function PublicDisplayPanel() {
               
               {/* Conteúdo com scroll automático */}
               <div className="flex-1 overflow-hidden relative">
-              <div className="text-lg leading-relaxed text-white/90 transition-transform duration-100 2xl:text-2xl min-[1920px]:text-3xl"
+              <div className="text-xl leading-relaxed text-white/90 transition-transform duration-100 min-[1440px]:text-2xl 2xl:text-3xl min-[1920px]:text-4xl"
                   style={{
                     transform: `translateY(-${scrollPosition}px)`
                   }}
                 >
                   {readingDocument.content.split('\n').map((paragraph: string, index: number) => (
-                    <p key={index} className="mb-4">
+                    <p key={index} className="mb-3">
                       {paragraph}
                     </p>
                   ))}
@@ -1587,7 +1586,6 @@ export function PublicDisplayPanel() {
           {/* Status da Presença (Sidebar) - Aparece quando a chamada está aberta mas tem outro conteúdo principal */}
           {attendanceData && attendanceData.isAttendanceOpen && 
            ((sessionData.currentVoting && sessionData.currentVoting.isActive) || 
-             readingDocument || 
              (sessionData.status === 'CONSIDERACOES_FINAIS') || 
              consideracoesFinais.some(r => r.isSpeaking) || 
              tribunaLivre.some(r => r.isSpeaking)) && (
