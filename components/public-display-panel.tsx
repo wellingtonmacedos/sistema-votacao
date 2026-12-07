@@ -408,9 +408,11 @@ export function PublicDisplayPanel() {
 
   return (
     <div className={`min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 text-white ${
-      isVotingView || isAttendanceOnlyView
+      isVotingView
         ? 'lg:flex lg:h-screen lg:min-h-0 lg:flex-col lg:overflow-hidden'
-        : ''
+        : isAttendanceOnlyView
+          ? 'min-[900px]:flex min-[900px]:h-screen min-[900px]:min-h-0 min-[900px]:flex-col min-[900px]:overflow-hidden'
+          : ''
     }`}>
       {/* Header compacto */}
       <header className="shrink-0 border-b border-white/20 bg-black/30 px-4 py-2.5 backdrop-blur-sm sm:px-6 2xl:px-10 2xl:py-3.5 min-[1920px]:px-14 min-[1920px]:py-4">
@@ -446,8 +448,10 @@ export function PublicDisplayPanel() {
       </header>
 
       <div className={`grid grid-cols-1 gap-6 p-6 lg:grid-cols-3 ${
-        isVotingView || isAttendanceOnlyView
+        isVotingView
           ? 'lg:grid-rows-1 lg:min-h-0 lg:flex-1 lg:overflow-hidden'
+          : isAttendanceOnlyView
+            ? 'min-[900px]:grid-rows-1 min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:overflow-hidden'
           : isVotingResultView
             ? 'min-h-[calc(100vh-100px)] min-[1536px]:min-h-[calc(100vh-115px)] min-[1920px]:min-h-[calc(100vh-125px)]'
           : 'h-[calc(100vh-100px)] min-[1536px]:h-[calc(100vh-115px)] min-[1920px]:h-[calc(100vh-125px)]'
@@ -459,8 +463,8 @@ export function PublicDisplayPanel() {
            (sessionData.status === 'CONSIDERACOES_FINAIS') || 
            consideracoesFinais.some(r => r.isSpeaking) || 
            tribunaLivre.some(r => r.isSpeaking)) && (
-          <Card className={`bg-white/10 backdrop-blur-sm border-white/20 ${mainContentSpan} lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden`}>
-            <CardContent className="h-full px-3 pb-3 pt-2 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+          <Card className={`bg-white/10 backdrop-blur-sm border-white/20 ${mainContentSpan} min-[900px]:flex min-[900px]:h-full min-[900px]:min-h-0 min-[900px]:flex-col min-[900px]:overflow-hidden`}>
+            <CardContent className="h-full px-3 pb-3 pt-2 min-[900px]:flex min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:flex-col">
               {/* Header compacto */}
               <div className="relative mb-2 shrink-0">
                 <div className="flex items-center justify-between gap-4">
@@ -509,8 +513,8 @@ export function PublicDisplayPanel() {
               </div>
 
               {/* Grid horizontal inspirado nos cards da votação */}
-              <div className="h-[calc(100vh-300px)] min-h-[220px] overflow-y-auto lg:h-auto lg:min-h-0 lg:flex-1 lg:overflow-hidden">
-                <div className="grid grid-cols-1 gap-2 p-1 min-[560px]:grid-cols-2 min-[900px]:grid-cols-3 lg:h-full lg:auto-rows-fr 2xl:gap-3 2xl:p-2">
+              <div className="h-[calc(100vh-300px)] min-h-[220px] overflow-y-auto min-[900px]:h-auto min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:overflow-hidden">
+                <div className="grid grid-cols-1 gap-2 p-1 min-[560px]:grid-cols-2 min-[900px]:h-full min-[900px]:grid-cols-3 min-[900px]:auto-rows-fr 2xl:gap-3 2xl:p-2">
                   {attendanceData.attendances.map((attendance) => {
                   const attendanceState = attendance.isPresent
                     ? {
@@ -545,11 +549,11 @@ export function PublicDisplayPanel() {
                   return (
                     <div
                       key={attendance.id}
-                      className={`group relative isolate min-h-[72px] overflow-hidden rounded-lg border bg-gradient-to-br ${attendanceState.card} shadow-md backdrop-blur-sm transition-all duration-500 hover:shadow-lg lg:h-full lg:min-h-0 2xl:min-h-[88px] min-[1920px]:min-h-[96px]`}
+                      className={`group relative isolate min-h-[72px] overflow-hidden rounded-lg border bg-gradient-to-br ${attendanceState.card} shadow-md backdrop-blur-sm transition-all duration-500 hover:shadow-lg min-[900px]:h-full min-[900px]:min-h-0 2xl:min-h-[88px] min-[1920px]:min-h-[96px]`}
                     >
                       <div className={`absolute inset-y-0 left-0 z-10 w-1 ${attendanceState.stripe}`} />
 
-                      <div className="relative z-20 flex min-h-[72px] items-center gap-2 py-2 pl-2.5 pr-2 lg:h-full lg:min-h-0 2xl:min-h-[88px] 2xl:gap-3 2xl:px-4 min-[1920px]:min-h-[96px]">
+                      <div className="relative z-20 flex min-h-[72px] items-center gap-2 py-2 pl-2.5 pr-2 min-[900px]:h-full min-[900px]:min-h-0 2xl:min-h-[88px] 2xl:gap-3 2xl:px-4 min-[1920px]:min-h-[96px]">
                         <div className={`relative h-11 w-11 shrink-0 overflow-hidden rounded-full shadow-md 2xl:h-14 2xl:w-14 min-[1920px]:h-16 min-[1920px]:w-16 ${attendanceState.avatar}`}>
                           {attendance.user.photoUrl && (
                             <img
@@ -632,9 +636,9 @@ export function PublicDisplayPanel() {
           <Card className={`bg-white/10 backdrop-blur-sm border-white/20 ${mainContentSpan} lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden`}>
             <CardContent className="flex flex-col p-4 sm:p-6 lg:h-full lg:min-h-0 lg:p-4 2xl:p-6 min-[1920px]:p-8">
               <div className="relative mb-3 shrink-0 sm:mb-4">
-                <div className="flex">
+                <div className="flex items-start justify-between gap-3">
                   {/* Título principal com gradiente */}
-                  <div className="flex min-w-0 items-start gap-2">
+                  <div className="flex min-w-0 flex-1 items-start gap-2">
                     <div className="relative">
                       <Vote className="mt-0.5 h-7 w-7 shrink-0 text-red-400 drop-shadow-lg 2xl:h-9 2xl:w-9" />
                       <div className="absolute inset-0 h-7 w-7 text-red-400/30 animate-ping"></div>
@@ -677,6 +681,34 @@ export function PublicDisplayPanel() {
                     </div>
                   </div>
                   
+                  {!isSecretVote && (
+                    <div className="grid shrink-0 grid-cols-3 gap-1.5 sm:gap-2">
+                      <div className="min-w-[3.75rem] rounded-lg border border-green-300/30 bg-green-400/10 px-2 py-1.5 text-center">
+                        <span className="block text-xl font-black leading-none tabular-nums text-green-200 sm:text-2xl 2xl:text-3xl">
+                          {sessionData.currentVoting.votes.yes}
+                        </span>
+                        <span className="mt-1 block truncate text-[8px] font-bold uppercase text-green-100 sm:text-[9px] 2xl:text-xs">
+                          Favoráveis
+                        </span>
+                      </div>
+                      <div className="min-w-[3.75rem] rounded-lg border border-red-300/30 bg-red-400/10 px-2 py-1.5 text-center">
+                        <span className="block text-xl font-black leading-none tabular-nums text-red-200 sm:text-2xl 2xl:text-3xl">
+                          {sessionData.currentVoting.votes.no}
+                        </span>
+                        <span className="mt-1 block truncate text-[8px] font-bold uppercase text-red-100 sm:text-[9px] 2xl:text-xs">
+                          Contrários
+                        </span>
+                      </div>
+                      <div className="min-w-[3.75rem] rounded-lg border border-yellow-300/30 bg-yellow-400/10 px-2 py-1.5 text-center">
+                        <span className="block text-xl font-black leading-none tabular-nums text-yellow-200 sm:text-2xl 2xl:text-3xl">
+                          {sessionData.currentVoting.votes.abstention}
+                        </span>
+                        <span className="mt-1 block truncate text-[8px] font-bold uppercase text-yellow-100 sm:text-[9px] 2xl:text-xs">
+                          Abstenções
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
