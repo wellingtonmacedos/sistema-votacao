@@ -371,9 +371,13 @@ export function PublicDisplayPanel() {
       tribunaLivre.some((request) => request.isSpeaking))
   )
   const hasSidebarContent = !isSecretVote && Boolean(
-    sessionData.currentVoting || sessionData.timer?.isActive || hasAttendanceSidebar
+    (sessionData.currentVoting && !sessionData.currentVoting.isActive) ||
+      sessionData.timer?.isActive ||
+      hasAttendanceSidebar
   )
-  const mainContentSpan = hasSidebarContent ? 'lg:col-span-2' : 'lg:col-span-3'
+  const mainContentSpan = hasSidebarContent
+    ? 'min-[900px]:col-span-2'
+    : 'min-[900px]:col-span-3'
   const totalVotesCast = sessionData.currentVoting
     ? sessionData.currentVoting.votes.yes +
       sessionData.currentVoting.votes.no +
@@ -408,11 +412,9 @@ export function PublicDisplayPanel() {
 
   return (
     <div className={`min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 text-white ${
-      isVotingView
-        ? 'lg:flex lg:h-screen lg:min-h-0 lg:flex-col lg:overflow-hidden'
-        : isAttendanceOnlyView
-          ? 'min-[900px]:flex min-[900px]:h-screen min-[900px]:min-h-0 min-[900px]:flex-col min-[900px]:overflow-hidden'
-          : ''
+      isVotingView || isAttendanceOnlyView
+        ? 'min-[900px]:flex min-[900px]:h-screen min-[900px]:min-h-0 min-[900px]:flex-col min-[900px]:overflow-hidden'
+        : ''
     }`}>
       {/* Header compacto */}
       <header className="shrink-0 border-b border-white/20 bg-black/30 px-4 py-2.5 backdrop-blur-sm sm:px-6 2xl:px-10 2xl:py-3.5 min-[1920px]:px-14 min-[1920px]:py-4">
@@ -447,11 +449,9 @@ export function PublicDisplayPanel() {
         </div>
       </header>
 
-      <div className={`grid grid-cols-1 gap-6 p-6 lg:grid-cols-3 ${
-        isVotingView
-          ? 'lg:grid-rows-1 lg:min-h-0 lg:flex-1 lg:overflow-hidden'
-          : isAttendanceOnlyView
-            ? 'min-[900px]:grid-rows-1 min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:overflow-hidden'
+      <div className={`grid grid-cols-1 gap-6 p-6 min-[900px]:grid-cols-3 ${
+        isVotingView || isAttendanceOnlyView
+          ? 'min-[900px]:grid-rows-1 min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:overflow-hidden'
           : isVotingResultView
             ? 'min-h-[calc(100vh-100px)] min-[1536px]:min-h-[calc(100vh-115px)] min-[1920px]:min-h-[calc(100vh-125px)]'
           : 'h-[calc(100vh-100px)] min-[1536px]:h-[calc(100vh-115px)] min-[1920px]:h-[calc(100vh-125px)]'
@@ -633,8 +633,8 @@ export function PublicDisplayPanel() {
 
         {/* Tela de Votação - Similar à de Presença */}
         {sessionData.currentVoting && sessionData.currentVoting.isActive && attendanceData && (
-          <Card className={`bg-white/10 backdrop-blur-sm border-white/20 ${mainContentSpan} lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden`}>
-            <CardContent className="flex flex-col p-4 sm:p-6 lg:h-full lg:min-h-0 lg:p-4 2xl:p-6 min-[1920px]:p-8">
+          <Card className={`bg-white/10 backdrop-blur-sm border-white/20 ${mainContentSpan} min-[900px]:flex min-[900px]:h-full min-[900px]:min-h-0 min-[900px]:flex-col min-[900px]:overflow-hidden`}>
+            <CardContent className="flex flex-col p-4 sm:p-6 min-[900px]:h-full min-[900px]:min-h-0 min-[900px]:p-4 2xl:p-6 min-[1920px]:p-8">
               <div className="relative mb-3 shrink-0 sm:mb-4">
                 <div className="flex items-start justify-between gap-3">
                   {/* Título principal com gradiente */}
@@ -707,6 +707,10 @@ export function PublicDisplayPanel() {
                           Abstenções
                         </span>
                       </div>
+                      <div className="col-span-3 flex items-center justify-center gap-1.5 border-t border-white/20 pt-1.5 text-[10px] font-semibold text-white/80 sm:text-xs 2xl:text-sm">
+                        <Users className="h-3.5 w-3.5 2xl:h-4 2xl:w-4" />
+                        <span>{totalVotesCast} de {sessionData.currentVoting.totalVoters} votaram</span>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -748,8 +752,8 @@ export function PublicDisplayPanel() {
                   </div>
                 </div>
               ) : (
-                <div className="h-[55vh] min-h-[250px] overflow-y-auto lg:h-auto lg:min-h-0 lg:flex-1 lg:overflow-hidden">
-                  <div className="grid grid-cols-1 gap-2 p-2 min-[560px]:grid-cols-2 min-[900px]:grid-cols-3 lg:h-full lg:auto-rows-fr 2xl:gap-3 2xl:p-3">
+                <div className="h-[55vh] min-h-[250px] overflow-y-auto min-[900px]:h-auto min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:overflow-hidden">
+                  <div className="grid grid-cols-1 gap-2 p-2 min-[560px]:grid-cols-2 min-[900px]:h-full min-[900px]:grid-cols-3 min-[900px]:auto-rows-fr 2xl:gap-3 2xl:p-3">
                     {attendanceData.attendances
                       .filter(attendance => attendance.isPresent)
                       .map((attendance) => {
@@ -782,7 +786,7 @@ export function PublicDisplayPanel() {
                       return (
                         <div 
                           key={attendance.id}
-                          className={`group relative isolate min-h-[72px] overflow-visible rounded-lg border bg-gradient-to-br ${voteColor} shadow-md backdrop-blur-sm transition-all duration-500 hover:shadow-lg lg:h-full lg:min-h-0 2xl:min-h-[88px] min-[1920px]:min-h-[96px]`}
+                          className={`group relative isolate min-h-[72px] overflow-visible rounded-lg border bg-gradient-to-br ${voteColor} shadow-md backdrop-blur-sm transition-all duration-500 hover:shadow-lg min-[900px]:h-full min-[900px]:min-h-0 2xl:min-h-[88px] min-[1920px]:min-h-[96px]`}
                         >
                           {userVote && (
                             <div
@@ -803,7 +807,7 @@ export function PublicDisplayPanel() {
                               : 'bg-gray-400'
                           }`}></div>
 
-                          <div className="relative z-20 flex min-h-[72px] items-center gap-2 py-2 pl-2.5 pr-2 lg:h-full lg:min-h-0 2xl:min-h-[88px] 2xl:gap-3 2xl:px-4 min-[1920px]:min-h-[96px]">
+                          <div className="relative z-20 flex min-h-[72px] items-center gap-2 py-2 pl-2.5 pr-2 min-[900px]:h-full min-[900px]:min-h-0 2xl:min-h-[88px] 2xl:gap-3 2xl:px-4 min-[1920px]:min-h-[96px]">
                             <div className={`relative h-11 w-11 shrink-0 overflow-hidden rounded-full shadow-md 2xl:h-14 2xl:w-14 min-[1920px]:h-16 min-[1920px]:w-16 ${
                                 userVote
                                   ? userVote.voteType === 'YES' ? 'bg-emerald-600 ring-2 ring-emerald-300/50' :
@@ -1474,10 +1478,10 @@ export function PublicDisplayPanel() {
         )}
 
         <div className={`${hasSidebarContent ? 'space-y-6' : 'hidden'} ${
-          isVotingView ? 'lg:h-full lg:min-h-0 lg:space-y-4 lg:overflow-y-auto lg:pr-1' : ''
+          isVotingView ? 'min-[900px]:h-full min-[900px]:min-h-0 min-[900px]:space-y-4 min-[900px]:overflow-y-auto min-[900px]:pr-1' : ''
         }`}>
           {/* Votação Ativa */}
-          {sessionData.currentVoting && !isSecretVote && (
+          {sessionData.currentVoting && !isSecretVote && !isVotingView && (
             <Card className="bg-white/10 backdrop-blur-sm border-white/20">
                   <CardContent className="p-4 2xl:p-6">
                 <div className="mb-3 flex items-center">
