@@ -1424,7 +1424,7 @@ export function PublicDisplayPanel() {
                 <div className="flex items-start gap-3">
                   <FileText className="h-10 w-10 min-[1440px]:h-12 min-[1440px]:w-12 text-yellow-400 flex-shrink-0 mt-1" />
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-3xl min-[1440px]:text-4xl min-[1920px]:text-5xl font-bold text-white mb-2 break-words">{readingDocument.title}</h3>
+                    <h3 className="text-2xl font-bold text-white mb-2 break-words">{readingDocument.title}</h3>
                     <div className="flex flex-wrap gap-2 items-center text-base min-[1440px]:text-lg">
                       <Badge variant="outline" className="border-yellow-400/50 text-yellow-400">
                         {readingDocument.type}
