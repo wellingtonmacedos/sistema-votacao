@@ -753,7 +753,7 @@ export function PublicDisplayPanel() {
                 </div>
               ) : (
                 <div className="h-[55vh] min-h-[250px] overflow-y-auto min-[900px]:h-auto min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:overflow-hidden">
-                  <div className="grid grid-cols-1 gap-2 p-2 min-[560px]:grid-cols-2 min-[900px]:h-full min-[900px]:grid-cols-3 min-[900px]:auto-rows-fr 2xl:gap-3 2xl:p-3">
+                  <div className="grid grid-cols-1 content-start gap-2 p-2 min-[560px]:grid-cols-2 min-[900px]:grid-cols-3 min-[900px]:auto-rows-min 2xl:gap-3 2xl:p-3">
                     {attendanceData.attendances
                       .filter(attendance => attendance.isPresent)
                       .map((attendance) => {
@@ -786,7 +786,7 @@ export function PublicDisplayPanel() {
                       return (
                         <div 
                           key={attendance.id}
-                          className={`group relative isolate min-h-[72px] overflow-visible rounded-lg border bg-gradient-to-br ${voteColor} shadow-md backdrop-blur-sm transition-all duration-500 hover:shadow-lg min-[900px]:h-full min-[900px]:min-h-0 2xl:min-h-[88px] min-[1920px]:min-h-[96px]`}
+                          className={`group relative isolate min-h-[72px] overflow-visible rounded-lg border bg-gradient-to-br ${voteColor} shadow-md backdrop-blur-sm transition-all duration-500 hover:shadow-lg 2xl:min-h-[88px] min-[1920px]:min-h-[96px]`}
                         >
                           {userVote && (
                             <div
@@ -807,7 +807,7 @@ export function PublicDisplayPanel() {
                               : 'bg-gray-400'
                           }`}></div>
 
-                          <div className="relative z-20 flex min-h-[72px] items-center gap-2 py-2 pl-2.5 pr-2 min-[900px]:h-full min-[900px]:min-h-0 2xl:min-h-[88px] 2xl:gap-3 2xl:px-4 min-[1920px]:min-h-[96px]">
+                          <div className="relative z-20 flex min-h-[72px] items-center gap-2 py-2 pl-2.5 pr-2 2xl:min-h-[88px] 2xl:gap-3 2xl:px-4 min-[1920px]:min-h-[96px]">
                             <div className={`relative h-11 w-11 shrink-0 overflow-hidden rounded-full shadow-md 2xl:h-14 2xl:w-14 min-[1920px]:h-16 min-[1920px]:w-16 ${
                                 userVote
                                   ? userVote.voteType === 'YES' ? 'bg-emerald-600 ring-2 ring-emerald-300/50' :
