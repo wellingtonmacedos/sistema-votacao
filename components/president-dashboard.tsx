@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge"
 import { toast } from "react-hot-toast"
 import { getPhaseLabel } from "@/lib/phase-utils"
 import {
+  Activity,
   FileText,
   Play,
   Users,
@@ -131,6 +132,10 @@ export function PresidentDashboard() {
 
   const handleViewDocuments = () => {
     router.push('/president/documentos')
+  }
+
+  const handleViewSessionMonitor = () => {
+    router.push('/president/acompanhar-sessao')
   }
 
   const handleMarkPresence = async () => {
@@ -341,7 +346,16 @@ export function PresidentDashboard() {
             <CardTitle className="text-base">Ações Rápidas</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <Button
+                className="w-full justify-start"
+                variant="outline"
+                onClick={handleViewSessionMonitor}
+              >
+                <Activity className="h-4 w-4 mr-2" />
+                Acompanhar Sessão
+              </Button>
+
               <Button
                 className="w-full justify-start"
                 variant={currentSession ? 'default' : 'secondary'}
