@@ -14,6 +14,13 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator
+} from "@/components/ui/dropdown-menu"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Switch } from "@/components/ui/switch"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -75,7 +82,8 @@ import {
   Save,
   Search,
   Sparkles,
-  Info
+  Info,
+  MoreVertical
 } from "lucide-react"
 import Link from "next/link"
 import { toPhaseStatusKey } from "@/lib/phase-utils"
@@ -3692,109 +3700,121 @@ export function AdminDashboard() {
   const activePhaseDocFilter = activePhaseKey ? PHASE_DOCUMENT_FILTERS[activePhaseKey] : undefined
   const activePhaseDocuments = activePhaseDocFilter ? documents.filter(activePhaseDocFilter) : []
 
-  // Ações de documento reutilizadas (Controle Principal) agrupadas por botão
+  // Ações de documento reutilizadas (Controle Principal)
+  // Primários visíveis; secundários agrupados no menu de overflow para economizar espaço.
   const renderDocumentActions = (doc: any) => {
     const hasOrdemAction = activePhaseKey === 'PEQUENO_EXPEDIENTE' || activePhaseKey === 'GRANDE_EXPEDIENTE'
     const hasGrandeExpedienteAction = activePhaseKey === 'PEQUENO_EXPEDIENTE'
+    const isActiveVotingDocument = activeVoting?.type === 'document' && activeVoting?.id === doc.id
+    const alreadyVoted = doc.isApproved !== null
+
     return (
       <>
+        {/* Primários */}
         <Button
           variant="outline"
           size="sm"
+          className="h-8 px-2 text-xs"
+          title={doc.attachmentUrl ? 'Abrir PDF' : 'Ver documento'}
           onClick={() => handleViewDocument(doc.id, doc.title, doc.content, doc.attachmentUrl)}
         >
-          <Eye className="h-4 w-4 mr-1" />
-          {doc.attachmentUrl ? 'Abrir PDF' : 'Ver'}
+          <Eye className="h-3.5 w-3.5" />
+          <span className="ml-1 hidden sm:inline">{doc.attachmentUrl ? 'PDF' : 'Ver'}</span>
         </Button>
+
         {readingDocument === doc.id ? (
-          <Button variant="destructive" size="sm" onClick={() => setDocumentReading(doc.id, false)}>
-            <StopCircle className="h-4 w-4 mr-1" />
-            Parar Exibição
+          <Button
+            variant="destructive"
+            size="sm"
+            className="h-8 px-2 text-xs"
+            title="Parar exibição no painel público"
+            onClick={() => setDocumentReading(doc.id, false)}
+          >
+            <StopCircle className="h-3.5 w-3.5" />
+            <span className="ml-1 hidden sm:inline">Parar</span>
           </Button>
         ) : (
           <Button
             size="sm"
+            className="h-8 px-2 text-xs bg-green-600 hover:bg-green-700"
+            title="Mostrar no Painel Público"
             onClick={() => setDocumentReading(doc.id, true)}
-            className="bg-green-600 hover:bg-green-700"
           >
-            <Monitor className="h-4 w-4 mr-1" />
-            Mostrar no Painel
+            <Monitor className="h-3.5 w-3.5" />
+            <span className="ml-1 hidden sm:inline">Painel</span>
           </Button>
         )}
-        {activeVoting?.type === 'document' && activeVoting?.id === doc.id ? (
+
+        {isActiveVotingDocument ? (
           <Button
             size="sm"
+            className="h-8 px-2 text-xs bg-red-600 hover:bg-red-700"
+            title="Encerrar votação"
             onClick={() => handleEndVoting('document', doc.id, doc.title)}
-            className="bg-red-600 hover:bg-red-700"
           >
-            <StopCircle className="h-4 w-4 mr-1" />
-            Encerrar Votação
+            <StopCircle className="h-3.5 w-3.5" />
+            <span className="ml-1 hidden sm:inline">Encerrar</span>
           </Button>
         ) : (
-          <>
-            <Button
-              size="sm"
-              onClick={() => handleVoteDocument(doc.id)}
-              className="bg-blue-600 hover:bg-blue-700"
-              disabled={doc.isApproved !== null}
-            >
-              <Vote className="h-4 w-4 mr-1" />
-              {doc.isApproved !== null ? 'Votado' : 'Votar'}
+          <Button
+            size="sm"
+            className="h-8 px-2 text-xs bg-blue-600 hover:bg-blue-700"
+            title={alreadyVoted ? 'Documento já votado' : 'Iniciar votação'}
+            onClick={() => handleVoteDocument(doc.id)}
+            disabled={alreadyVoted}
+          >
+            <Vote className="h-3.5 w-3.5" />
+            <span className="ml-1 hidden sm:inline">{alreadyVoted ? 'Votado' : 'Votar'}</span>
+          </Button>
+        )}
+
+        {/* Overflow */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="icon" className="h-8 w-8" title="Mais ações">
+              <MoreVertical className="h-4 w-4" />
             </Button>
-            <Button
-              size="sm"
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuItem
+              disabled={alreadyVoted || isActiveVotingDocument}
               onClick={() => handleVoteDocument(doc.id, true)}
-              className="bg-indigo-600 hover:bg-indigo-700"
-              disabled={doc.isApproved !== null}
             >
-              <Lock className="h-4 w-4 mr-1" />
-              Voto Secreto
-            </Button>
-          </>
-        )}
-        {hasOrdemAction && (
-          <Button
-            size="sm"
-            className="bg-purple-600 hover:bg-purple-700"
-            onClick={() => handleMoveToOrdemDoDia(doc.id, doc.title)}
-          >
-            <ArrowRight className="h-4 w-4 mr-1" />
-            Para Ordem do Dia
-          </Button>
-        )}
-        {hasGrandeExpedienteAction && (
-          <Button
-            size="sm"
-            className="bg-emerald-600 hover:bg-emerald-700"
-            onClick={() => handleMoveToGrandeExpediente(doc.id, doc.title)}
-          >
-            <ArrowRight className="h-4 w-4 mr-1" />
-            Para Grande Expediente
-          </Button>
-        )}
-        {activePhaseKey === 'ORDEM_DO_DIA' && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleRemoveFromOrdemDoDia(doc.id, doc.title)}
-          >
-            <Trash2 className="h-4 w-4 mr-1" />
-            Remover
-          </Button>
-        )}
-        <Button variant="outline" size="sm" onClick={() => handleEditDocument(doc)}>
-          <Edit className="h-4 w-4 mr-1" />
-          Editar
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="text-red-600 hover:text-red-700"
-          onClick={() => handleDeleteDocument(doc.id, doc.title)}
-        >
-          <Trash2 className="h-4 w-4 mr-1" />
-          Excluir
-        </Button>
+              <Lock className="mr-2 h-4 w-4" />
+              Voto secreto
+            </DropdownMenuItem>
+            {hasOrdemAction && (
+              <DropdownMenuItem onClick={() => handleMoveToOrdemDoDia(doc.id, doc.title)}>
+                <ArrowRight className="mr-2 h-4 w-4" />
+                Para Ordem do Dia
+              </DropdownMenuItem>
+            )}
+            {hasGrandeExpedienteAction && (
+              <DropdownMenuItem onClick={() => handleMoveToGrandeExpediente(doc.id, doc.title)}>
+                <ArrowRight className="mr-2 h-4 w-4" />
+                Para Grande Expediente
+              </DropdownMenuItem>
+            )}
+            {activePhaseKey === 'ORDEM_DO_DIA' && (
+              <DropdownMenuItem onClick={() => handleRemoveFromOrdemDoDia(doc.id, doc.title)}>
+                <ArrowRight className="mr-2 h-4 w-4" />
+                Remover da Ordem do Dia
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => handleEditDocument(doc)}>
+              <Edit className="mr-2 h-4 w-4" />
+              Editar
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="text-red-600 focus:text-red-700"
+              onClick={() => handleDeleteDocument(doc.id, doc.title)}
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              Excluir
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </>
     )
   }
@@ -4317,19 +4337,25 @@ export function AdminDashboard() {
                 </div>
 
                 {/* Status atual */}
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                    <div>
-                      <strong>Status da Sessão:</strong> {getPhaseTitle(sessionPhase)}
-                    </div>
-                    <div>
-                      <strong>Chamada:</strong> {attendanceOpen ? 'Aberta' : 'Fechada'}
-                    </div>
-                    <div>
-                      <strong>Timer:</strong> {timerActive ? 'Ativo' : 'Parado'}
-                    </div>
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="outline" className="bg-white">
+                      Fase: {getPhaseTitle(sessionPhase)}
+                    </Badge>
+                    <Badge
+                      variant="outline"
+                      className={attendanceOpen ? 'border-blue-200 bg-blue-50 text-blue-700' : 'bg-white'}
+                    >
+                      Chamada: {attendanceOpen ? 'Aberta' : 'Fechada'}
+                    </Badge>
+                    <Badge
+                      variant="outline"
+                      className={timerActive ? 'border-orange-200 bg-orange-50 text-orange-700' : 'bg-white'}
+                    >
+                      Timer: {timerActive ? 'Ativo' : 'Parado'}
+                    </Badge>
                   </div>
-                  <p className="mt-3 text-xs text-blue-700">
+                  <p className="mt-2 text-xs text-slate-500">
                     A chamada de presença pode ficar aberta durante toda a sessão para registrar vereadores que chegarem depois.
                   </p>
                 </div>
@@ -4469,6 +4495,7 @@ export function AdminDashboard() {
                       <CardTitle className="flex items-center gap-2">
                         <FileText className="h-5 w-5 text-blue-600" />
                         Documentos — {getPhaseTitle(activePhaseKey)}
+                        <Badge variant="secondary" className="ml-1">{activePhaseDocuments.length}</Badge>
                       </CardTitle>
                       <p className="text-sm text-gray-500 mt-1">
                         Gerencie os documentos desta fase sem sair do Controle Principal da Sessão.
@@ -4490,20 +4517,22 @@ export function AdminDashboard() {
                       Nenhum documento cadastrado nesta fase.
                     </div>
                   ) : (
-                    <div className="space-y-4">
+                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
                       {activePhaseDocuments.map((doc: any) => (
                         <div
                           key={doc.id}
-                          className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between p-4 border rounded-lg"
+                          className="flex items-center justify-between gap-3 rounded-lg border bg-white p-3 transition-colors hover:border-blue-300 hover:bg-blue-50/40"
                         >
-                          <div className="min-w-0">
-                            <h4 className="font-medium">{doc.title}</h4>
-                            <p className="text-sm text-gray-600">
+                          <div className="min-w-0 flex-1">
+                            <h4 className="truncate text-sm font-semibold text-gray-900" title={doc.title}>
+                              {doc.title}
+                            </h4>
+                            <p className="truncate text-xs text-gray-500">
                               {getDocumentTypeLabel(doc.type)}
-                              {doc.author && ` · Autor: ${doc.author}`}
+                              {doc.author && ` · ${doc.author}`}
                             </p>
                           </div>
-                          <div className="flex flex-wrap gap-2 w-full sm:w-auto sm:justify-end">
+                          <div className="flex shrink-0 items-center gap-1.5">
                             {renderDocumentActions(doc)}
                           </div>
                         </div>
