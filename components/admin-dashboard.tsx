@@ -3715,8 +3715,17 @@ export function AdminDashboard() {
 
   // Fase em foco no Controle Principal e seus documentos
   const activePhaseKey = toPhaseStatusKey(sessionPhase)
+  // Fase customizada ativa (nome fora do enum padrão)
+  const activeCustomPhase =
+    !activePhaseKey && sessionPhase
+      ? phases.find((phase: any) => phase.name === sessionPhase)
+      : undefined
   const activePhaseDocFilter = activePhaseKey ? PHASE_DOCUMENT_FILTERS[activePhaseKey] : undefined
-  const activePhaseDocuments = activePhaseDocFilter ? documents.filter(activePhaseDocFilter) : []
+  const activePhaseDocuments = activePhaseDocFilter
+    ? documents.filter(activePhaseDocFilter)
+    : activeCustomPhase
+      ? documents.filter((doc: any) => doc.phase === activeCustomPhase?.name)
+      : []
 
   // Ações de documento reutilizadas (Controle Principal)
   // Primários visíveis; secundários agrupados no menu de overflow para economizar espaço.
@@ -4514,14 +4523,14 @@ export function AdminDashboard() {
             )}
 
             {/* Documentos da fase em foco */}
-            {activePhaseKey && PHASE_DOCUMENT_FILTERS[activePhaseKey] && (
+            {((activePhaseKey && PHASE_DOCUMENT_FILTERS[activePhaseKey]) || activeCustomPhase) && (
               <Card>
                 <CardHeader>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <CardTitle className="flex items-center gap-2">
                         <FileText className="h-5 w-5 text-blue-600" />
-                        Documentos — {getPhaseTitle(activePhaseKey)}
+                        Documentos — {activeCustomPhase ? activeCustomPhase.name : getPhaseTitle(activePhaseKey || '')}
                         <Badge variant="secondary" className="ml-1">{activePhaseDocuments.length}</Badge>
                       </CardTitle>
                       <p className="text-sm text-gray-500 mt-1">
@@ -4531,7 +4540,11 @@ export function AdminDashboard() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => goToPhaseManagement(activePhaseKey)}
+                      onClick={() =>
+                        activeCustomPhase
+                          ? setActiveTab(`phase:${activeCustomPhase.id}`)
+                          : goToPhaseManagement(activePhaseKey || '')
+                      }
                     >
                       <ArrowRight className="h-4 w-4 mr-1" />
                       Abrir gestão completa
@@ -4560,7 +4573,12 @@ export function AdminDashboard() {
                             </p>
                           </div>
                           <div className="flex shrink-0 items-center gap-1.5">
-                            {renderDocumentActions(doc)}
+                            {renderDocumentActions(
+                              doc,
+                              activeCustomPhase
+                                ? { phaseKey: null, allowVoting: Boolean(activeCustomPhase.hasVoting) }
+                                : undefined
+                            )}
                           </div>
                         </div>
                       ))}
@@ -4568,7 +4586,7 @@ export function AdminDashboard() {
                   )}
 
                   <div className="pt-4 border-t mt-6">
-                    <Button onClick={() => handleAddDocument(activePhaseKey)}>
+                    <Button onClick={() => handleAddDocument(activeCustomPhase ? activeCustomPhase.name : activePhaseKey)}>
                       <Plus className="h-4 w-4 mr-1" />
                       Adicionar Documento
                     </Button>
