@@ -83,7 +83,8 @@ import {
   Search,
   Sparkles,
   Info,
-  MoreVertical
+  MoreVertical,
+  FolderOpen
 } from "lucide-react"
 import Link from "next/link"
 import { toPhaseStatusKey } from "@/lib/phase-utils"
@@ -3693,7 +3694,24 @@ export function AdminDashboard() {
     alert(`Aprovando solicitação de fala ID: ${speechId}`)
   }
 
-  const activeTabInfo = menuItems.find((item) => item.id === activeTab)
+  // Fases customizadas (não mapeadas para as fases padrão) viram itens de menu
+  const customPhaseItems = phases
+    .filter((phase: any) => phase.isActive && !toPhaseStatusKey(phase.name))
+    .map((phase: any) => ({
+      id: `phase:${phase.id}`,
+      label: phase.name,
+      icon: FolderOpen,
+      color: 'text-slate-600'
+    }))
+
+  const relatoriosIndex = menuItems.findIndex((item) => item.id === 'relatorios')
+  const sidebarMenuItems = [
+    ...menuItems.slice(0, relatoriosIndex),
+    ...customPhaseItems,
+    ...menuItems.slice(relatoriosIndex)
+  ]
+
+  const activeTabInfo = sidebarMenuItems.find((item) => item.id === activeTab)
 
   // Fase em foco no Controle Principal e seus documentos
   const activePhaseKey = toPhaseStatusKey(sessionPhase)
@@ -3702,11 +3720,18 @@ export function AdminDashboard() {
 
   // Ações de documento reutilizadas (Controle Principal)
   // Primários visíveis; secundários agrupados no menu de overflow para economizar espaço.
-  const renderDocumentActions = (doc: any) => {
-    const hasOrdemAction = activePhaseKey === 'PEQUENO_EXPEDIENTE' || activePhaseKey === 'GRANDE_EXPEDIENTE'
-    const hasGrandeExpedienteAction = activePhaseKey === 'PEQUENO_EXPEDIENTE'
+  const renderDocumentActions = (
+    doc: any,
+    options?: { phaseKey?: any; allowVoting?: boolean }
+  ) => {
+    const phaseKey = options?.phaseKey !== undefined ? options.phaseKey : activePhaseKey
+    const allowVoting = options?.allowVoting ?? true
+    const hasOrdemAction = phaseKey === 'PEQUENO_EXPEDIENTE' || phaseKey === 'GRANDE_EXPEDIENTE'
+    const hasGrandeExpedienteAction = phaseKey === 'PEQUENO_EXPEDIENTE'
     const isActiveVotingDocument = activeVoting?.type === 'document' && activeVoting?.id === doc.id
     const alreadyVoted = doc.isApproved !== null
+    const hasOverflowGroup =
+      allowVoting || hasOrdemAction || hasGrandeExpedienteAction || phaseKey === 'ORDEM_DO_DIA'
 
     return (
       <>
@@ -3745,7 +3770,7 @@ export function AdminDashboard() {
           </Button>
         )}
 
-        {isActiveVotingDocument ? (
+        {allowVoting && (isActiveVotingDocument ? (
           <Button
             size="sm"
             className="h-8 px-2 text-xs bg-red-600 hover:bg-red-700"
@@ -3766,7 +3791,7 @@ export function AdminDashboard() {
             <Vote className="h-3.5 w-3.5" />
             <span className="ml-1 hidden sm:inline">{alreadyVoted ? 'Votado' : 'Votar'}</span>
           </Button>
-        )}
+        ))}
 
         {/* Overflow */}
         <DropdownMenu>
@@ -3776,13 +3801,15 @@ export function AdminDashboard() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuItem
-              disabled={alreadyVoted || isActiveVotingDocument}
-              onClick={() => handleVoteDocument(doc.id, true)}
-            >
-              <Lock className="mr-2 h-4 w-4" />
-              Voto secreto
-            </DropdownMenuItem>
+            {allowVoting && (
+              <DropdownMenuItem
+                disabled={alreadyVoted || isActiveVotingDocument}
+                onClick={() => handleVoteDocument(doc.id, true)}
+              >
+                <Lock className="mr-2 h-4 w-4" />
+                Voto secreto
+              </DropdownMenuItem>
+            )}
             {hasOrdemAction && (
               <DropdownMenuItem onClick={() => handleMoveToOrdemDoDia(doc.id, doc.title)}>
                 <ArrowRight className="mr-2 h-4 w-4" />
@@ -3795,13 +3822,13 @@ export function AdminDashboard() {
                 Para Grande Expediente
               </DropdownMenuItem>
             )}
-            {activePhaseKey === 'ORDEM_DO_DIA' && (
+            {phaseKey === 'ORDEM_DO_DIA' && (
               <DropdownMenuItem onClick={() => handleRemoveFromOrdemDoDia(doc.id, doc.title)}>
                 <ArrowRight className="mr-2 h-4 w-4" />
                 Remover da Ordem do Dia
               </DropdownMenuItem>
             )}
-            <DropdownMenuSeparator />
+            {hasOverflowGroup && <DropdownMenuSeparator />}
             <DropdownMenuItem onClick={() => handleEditDocument(doc)}>
               <Edit className="mr-2 h-4 w-4" />
               Editar
@@ -3860,7 +3887,7 @@ export function AdminDashboard() {
       </div>
 
       <nav className="p-2 space-y-1">
-        {menuItems.map((item) => {
+        {sidebarMenuItems.map((item) => {
           const Icon = item.icon
           const isActive = activeTab === item.id
 
@@ -5236,6 +5263,120 @@ export function AdminDashboard() {
           {activeTab === 'tipos-documento' && <div className="space-y-6">
             <DocumentTypesTab />
           </div>}
+
+          {/* FASE CUSTOMIZADA — tela genérica (menu dinâmico) */}
+          {activeTab.startsWith('phase:') && (() => {
+            const phase = phases.find((p: any) => `phase:${p.id}` === activeTab)
+            if (!phase) {
+              return (
+                <div className="space-y-6">
+                  <Card>
+                    <CardContent className="py-10 text-center text-gray-500">
+                      Fase não encontrada.
+                    </CardContent>
+                  </Card>
+                </div>
+              )
+            }
+
+            const isActivePhase = sessionPhase === phase.name
+            const phaseDocuments = documents.filter((doc: any) => doc.phase === phase.name)
+
+            return (
+              <div className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className="flex h-10 w-10 items-center justify-center rounded-lg"
+                          style={{ backgroundColor: phase.color }}
+                        >
+                          <FolderOpen className="h-5 w-5 text-white" />
+                        </span>
+                        <div>
+                          <CardTitle className="flex items-center gap-2">
+                            {phase.name}
+                            {isActivePhase && (
+                              <Badge style={{ backgroundColor: phase.color }}>ATIVO</Badge>
+                            )}
+                          </CardTitle>
+                          <p className="mt-1 text-sm text-gray-500">
+                            Fase customizada
+                            {phase.hasVoting ? ' · com votação' : ''}
+                          </p>
+                        </div>
+                      </div>
+                      <Button
+                        onClick={() => startPhase(phase.name)}
+                        disabled={isActivePhase}
+                        style={!isActivePhase ? { backgroundColor: phase.color } : undefined}
+                      >
+                        <Play className="mr-2 h-4 w-4" />
+                        {isActivePhase ? 'Fase em andamento' : 'Iniciar esta fase'}
+                      </Button>
+                    </div>
+                  </CardHeader>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <CardTitle className="flex items-center gap-2">
+                          <FileText className="h-5 w-5 text-blue-600" />
+                          Documentos
+                          <Badge variant="secondary">{phaseDocuments.length}</Badge>
+                        </CardTitle>
+                        <p className="mt-1 text-sm text-gray-500">
+                          Documentos vinculados à fase {phase.name}.
+                        </p>
+                      </div>
+                      <Button onClick={() => handleAddDocument(phase.name)}>
+                        <Plus className="mr-1 h-4 w-4" />
+                        Adicionar Documento
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    {phaseDocuments.length === 0 ? (
+                      <div className="rounded-md border border-dashed py-8 text-center text-gray-500">
+                        Nenhum documento cadastrado nesta fase.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                        {phaseDocuments.map((doc: any) => (
+                          <div
+                            key={doc.id}
+                            className="flex items-center justify-between gap-3 rounded-lg border bg-white p-3 transition-colors hover:border-blue-300 hover:bg-blue-50/40"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <h4
+                                className="truncate text-sm font-semibold text-gray-900"
+                                title={doc.title}
+                              >
+                                {doc.title}
+                              </h4>
+                              <p className="truncate text-xs text-gray-500">
+                                {getDocumentTypeLabel(doc.type)}
+                                {doc.author && ` · ${doc.author}`}
+                              </p>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              {renderDocumentActions(doc, {
+                                phaseKey: null,
+                                allowVoting: Boolean(phase.hasVoting)
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            )
+          })()}
           </main>
         </div>
         </div>
